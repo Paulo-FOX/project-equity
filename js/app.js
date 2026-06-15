@@ -36,7 +36,8 @@
   /* ---------- Home table ---------- */
   var COLS = [
     { key: "name", label: "Company", grp: "", align: "left", cell: function (r) {
-        return '<span class="c-name">' + r.name + "</span>"; } },
+        var badge = aiStackSet()[r.ticker] ? ' <span class="ai-badge" title="Part of the AI Stack — open the chain" onclick="event.stopPropagation();switchTopBar(\'aistack\')">AI Stack</span>' : "";
+        return '<span class="c-name">' + r.name + "</span>" + badge; } },
     { key: "ticker", label: "Ticker", grp: "", align: "left", cell: function (r) {
         return '<span class="c-ticker">' + r.ticker + "</span>"; } },
     { key: "sector", label: "Sector", grp: "", align: "left", cell: function (r) { return r.sector || "—"; } },
@@ -82,9 +83,27 @@
     renderHomeTable();
   };
 
+  // empresas da cobertura que estao no AI Stack (membros cobertos das etapas)
+  var _aiSet = null;
+  function aiStackSet() {
+    if (_aiSet) return _aiSet;
+    _aiSet = {};
+    var S = window.AI_STACK;
+    if (S && S.stages) S.stages.forEach(function (st) { st.members.forEach(function (m) { if (!m.uncovered) _aiSet[m.t] = 1; }); });
+    return _aiSet;
+  }
+  window.AI_STACK_FILTER = false;
+  window.toggleAiStackFilter = function () {
+    window.AI_STACK_FILTER = !window.AI_STACK_FILTER;
+    var b = el("home-aistack-btn"); if (b) b.classList.toggle("on", window.AI_STACK_FILTER);
+    renderHomeTable();
+  };
+
   window.renderHomeTable = function () {
     var q = (el("home-filter").value || "").toLowerCase().trim();
+    var af = window.AI_STACK_FILTER, aset = aiStackSet();
     var rows = HOME.rows.filter(function (r) {
+      if (af && !aset[r.ticker]) return false;
       if (!q) return true;
       return (r.name + " " + r.ticker + " " + (r.sector || "")).toLowerCase().indexOf(q) >= 0;
     });
@@ -106,7 +125,7 @@
              c.label + arrow + "</th>";
     }).join("") + "</tr>";
 
-    var benchHtml = (HOME.benchmarks || []).map(function (r) {
+    var benchHtml = (af ? [] : (HOME.benchmarks || [])).map(function (r) {
       return "<tr class='hrow bench'>" + COLS.map(function (c) {
         return "<td style='text-align:" + c.align + "'>" + c.cell(r) + "</td>";
       }).join("") + "</tr>";
@@ -259,12 +278,15 @@
     el("company-app-body").style.display = which === "company" ? "" : "none";
     var ind = el("industries-app-body"); if (ind) ind.style.display = which === "industries" ? "" : "none";
     var cab = el("calendar-app-body"); if (cab) cab.style.display = which === "calendar" ? "" : "none";
+    var asb = el("aistack-app-body"); if (asb) asb.style.display = which === "aistack" ? "" : "none";
     el("tb-home").classList.toggle("active", which === "home");
     el("tb-company").classList.toggle("active", which === "company");
     var tbi = el("tb-industries"); if (tbi) tbi.classList.toggle("active", which === "industries");
     var tbc = el("tb-calendar"); if (tbc) tbc.classList.toggle("active", which === "calendar");
+    var tba = el("tb-aistack"); if (tba) tba.classList.toggle("active", which === "aistack");
     if (which === "industries" && !window._indInit) { window._indInit = 1; selectIndustry("advertising"); }
     if (which === "calendar" && window.renderCalendar) window.renderCalendar();
+    if (which === "aistack" && window.renderAIStack) window.renderAIStack();
   };
 
   /* ---------- Calendar tab (todas as datas de earnings, Bloomberg oficial) ---------- */
