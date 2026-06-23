@@ -26,24 +26,24 @@
     if (!d) return null;
     var k = d.kpis;
     var banner = '<div class="ic-banner"><h2>' + ticker + " — Insider Trading</h2>" +
-      '<div class="ic-thesis">SEC Form 4 · atividade vs preço · top insiders · breakdown por tipo · destaque de compras &gt;10%</div></div>';
-    var howto = '<div class="ins-howto">📌 <b>Como ler:</b> em mega-caps, <b>venda</b> de insider é majoritariamente rotineira (vesting de RSU, retenção de imposto, planos 10b5-1) e pouco informativa. A <b>compra open-market</b> (insider gastando o próprio caixa) é o sinal relevante — e <b>compras &gt;10% das holdings</b> são destacadas. Fonte: <b>SEC Form 4</b> (Insider Transactions Data Sets) + preço Bloomberg. Janela: ' + d.quarters_fetched + ' trimestres (' + String(d.window_start).slice(0, 7) + ' → ' + String(d.window_end).slice(0, 7) + ').</div>';
+      '<div class="ic-thesis">SEC Form 4 · activity vs price · top insiders · breakdown by type · highlight of buys &gt;10%</div></div>';
+    var howto = '<div class="ins-howto">📌 <b>How to read:</b> in mega-caps, insider <b>selling</b> is mostly routine (RSU vesting, tax withholding, 10b5-1 plans) and uninformative. The relevant signal is <b>open-market buying</b> (an insider spending their own cash) — and <b>buys &gt;10% of holdings</b> are highlighted. Source: <b>SEC Form 4</b> (Insider Transactions Data Sets) + Bloomberg price. Window: ' + d.quarters_fetched + 'quarters (' + String(d.window_start).slice(0, 7) + ' → ' + String(d.window_end).slice(0, 7) + ').</div>';
 
     var netCls = k.ttm_net < 0 ? "neg" : "pos";
     var kpis = '<div class="er-kpi-row ins-kpi">' +
       kpi("NET OPEN-MARKET (TTM)", fM(k.ttm_net), "buys − sells (12m)", netCls) +
       kpi("SELLS VS BUYS (TTM)", k.ttm_sell_n + " / " + k.ttm_buy_n, "open-market", k.ttm_buy_n > 0 ? "" : "neg") +
-      kpi("OPEN-MKT BUYS (janela)", String(k.allbuy_n), "compras genuínas (P)", k.allbuy_n > 0 ? "pos" : "") +
-      kpi("INSIDERS TRACKED", String(k.insiders_n), k.filings_est + " transações", "") +
-      kpi("ÚLTIMO CLUSTER BUY", k.last_cluster ? fmtDate(k.last_cluster) : "—", k.last_cluster ? "≥2 insiders" : "nenhum", k.last_cluster ? "pos" : "") +
+      kpi("OPEN-MKT BUYS (window)", String(k.allbuy_n), "genuine buys (P)", k.allbuy_n > 0 ? "pos" : "") +
+      kpi("INSIDERS TRACKED", String(k.insiders_n), k.filings_est + " transactions", "") +
+      kpi("LAST CLUSTER BUY", k.last_cluster ? fmtDate(k.last_cluster) : "—", k.last_cluster ? "≥2 insiders" : "none", k.last_cluster ? "pos" : "") +
       "</div>";
 
     // leading-indicator read + highlights
     var hl = "";
     if (d.highlights && d.highlights.length) {
-      hl = '<div class="ins-hl-wrap"><div class="ins-hl-title">⭐ Compras open-market relevantes (&gt;10% das holdings)</div>' +
+      hl = '<div class="ins-hl-wrap"><div class="ins-hl-title">⭐ Relevant open-market buys (&gt;10% of holdings)</div>' +
         d.highlights.map(function (h) {
-          var tag = h.new_pos ? "NOVA POSIÇÃO" : "+" + h.pct + "% das holdings";
+          var tag = h.new_pos ? "NEW POSITION" : "+" + h.pct + "% of holdings";
           return '<div class="ins-hl"><span class="ins-hl-date">' + fmtDate(h.date) + '</span><b>' + h.name + '</b> <span class="ins-hl-role">' + h.role + '</span>' +
             '<span class="ins-hl-tag">' + tag + '</span><span class="ins-hl-val">' + fNum(Math.round(h.shares)) + ' sh @ ' + px(h.price) + ' = ' + fM(h.value) + '</span></div>';
         }).join("") + "</div>";
@@ -51,7 +51,7 @@
     var read = '<div class="ins-read"><div class="ins-read-t">📈 Leading-indicator read</div>' + d.read_html + "</div>" + hl;
 
     // chart
-    var chart = '<div class="ov-sec-label" style="margin-top:20px">Atividade de insider vs preço</div>' +
+    var chart = '<div class="ov-sec-label" style="margin-top:20px">Insider activity vs price</div>' +
       '<div class="chart-box" style="padding:16px">' + activityChart(d) + "</div>";
 
     // top insiders
@@ -66,7 +66,7 @@
         timingCell(t.t6, seller) + timingCell(t.t12, seller) + "</tr>";
     }).join("");
     var topTbl = '<div class="ov-sec-label" style="margin-top:20px">Who\'s trading — top insiders</div>' +
-      "<div class='ins-note'>Timing = como a ação se moveu após os trades. <b class='tg-good'>good</b> = bom timing (vendeu antes de cair / comprou antes de subir); <b class='tg-bad'>poor</b> = ruim. Ordenado por |net $|.</div>" +
+      "<div class='ins-note'>Timing = how the stock moved after the trades. <b class='tg-good'>good</b> = good timing (sold before a fall / bought before a rise); <b class='tg-bad'>poor</b> = poor. Sorted by |net $|.</div>" +
       '<div class="table-wrap"><table class="ins-tbl"><thead><tr><th>Insider</th><th>Role</th><th class="num">Buys</th><th class="num">Sells</th><th class="num">Net shares</th><th class="num">Net $</th><th class="num">Avg px</th><th class="num">Timing 6m</th><th class="num">Timing 12m</th></tr></thead><tbody>' + topRows + "</tbody></table></div>";
 
     // largest open-market trades
@@ -89,9 +89,9 @@
     var typeTblRows = types.map(function (t) {
       return "<tr><td>" + t.label + " <span class='ins-code'>(" + t.code + ")</span></td><td class='num'>" + fNum(t.all_n) + "</td><td class='num'>" + fM(t.all_v) + "</td><td class='num'>" + fNum(t.ttm_n) + "</td><td class='num'>" + fM(t.ttm_v) + "</td></tr>";
     }).join("");
-    var typeSec = '<div class="ov-sec-label" style="margin-top:20px">Transaction-type breakdown — a maior parte da venda é rotineira</div>' +
+    var typeSec = '<div class="ov-sec-label" style="margin-top:20px">Transaction-type breakdown — most selling is routine</div>' +
       '<div class="ic-card"><div class="tb-wrap">' + bars + "</div></div>" +
-      '<div class="table-wrap"><table class="ins-tbl"><thead><tr><th>Type</th><th class="num">Count (janela)</th><th class="num">$ (janela)</th><th class="num">TTM count</th><th class="num">TTM $</th></tr></thead><tbody>' + typeTblRows + "</tbody></table></div>";
+      '<div class="table-wrap"><table class="ins-tbl"><thead><tr><th>Type</th><th class="num">Count (window)</th><th class="num">$ (window)</th><th class="num">TTM count</th><th class="num">TTM $</th></tr></thead><tbody>' + typeTblRows + "</tbody></table></div>";
 
     // backtest preditivo
     var bt = d.backtest || {};
@@ -104,10 +104,10 @@
     }
     var sp = bt.spread || {};
     var spTxt = (sp.r12 != null)
-      ? "Spread (acquire − dispose): 3m <b>" + sp.r3 + "pts</b> · 6m <b>" + sp.r6 + "pts</b> · 12m <b>" + sp.r12 + "pts</b>. Positivo = trimestres com viés de compra precederam retornos melhores."
-      : "Sem trimestres <b>acquire-leaning</b> na janela (insiders só vendem) — os retornos pós trimestres dispose-leaning mostram que a <b>venda rotineira NÃO antecedeu quedas</b> (não é sinal de baixa).";
-    var btSec = '<div class="ov-sec-label" style="margin-top:20px">Backtest preditivo</div>' +
-      "<div class='ins-note'>Trimestres agrupados por viés (acquire-leaning = mais transações de aquisição; inclui awards/exercises) → retorno forward médio da ação. Count-based.</div>" +
+      ? "Spread (acquire − dispose): 3m <b>" + sp.r3 + "pts</b> · 6m <b>" + sp.r6 + "pts</b> · 12m <b>" + sp.r12 + "pts</b>. Positive = buy-biased quarters preceded better returns."
+      : "No <b>acquire-leaning</b> quarters in the window (insiders only sell) — returns after dispose-leaning quarters show that <b>routine selling did NOT precede declines</b> (not a bearish signal).";
+    var btSec = '<div class="ov-sec-label" style="margin-top:20px">Predictive backtest</div>' +
+      "<div class='ins-note'>Quarters grouped by bias (acquire-leaning = more acquisition transactions; includes awards/exercises) → average forward return of the stock. Count-based.</div>" +
       '<div class="bt-row">' + btCard("Acquire-leaning", bt.acquire, "good") + btCard("Dispose-leaning", bt.dispose, "bad") + "</div>" +
       "<div class='bt-spread'>" + spTxt + "</div>";
 
@@ -116,10 +116,10 @@
     var c = d.congress;
     if (c && c.n) {
       var cgK = '<div class="er-kpi-row ins-kpi" style="margin-top:8px">' +
-        kpi("MEMBROS", String(c.members_n), "Senate + House", "") +
-        kpi("BUYS / SELLS", c.buys + " / " + c.sells, "transações", "") +
+        kpi("MEMBERS", String(c.members_n), "Senate + House", "") +
+        kpi("BUYS / SELLS", c.buys + " / " + c.sells, "transactions", "") +
         kpi("NET FLOW (est.)", fM(c.net_flow), "buy − sell (midpoints)", c.net_flow < 0 ? "neg" : "pos") +
-        kpi("MAIS RECENTE", c.most_recent ? fmtDate(c.most_recent) : "—", "transação", "") +
+        kpi("MOST RECENT", c.most_recent ? fmtDate(c.most_recent) : "—", "transaction", "") +
         kpi("SENATE / HOUSE", c.senate_n + " / " + c.house_n, "trades", "") + "</div>";
       var cgRows = c.trades.map(function (t) {
         var lag = (t.tx_date && t.disc_date) ? Math.round((new Date(t.disc_date) - new Date(t.tx_date)) / 864e5) : null;
@@ -128,12 +128,12 @@
           "<td>" + (t.link ? "<a href='" + t.link + "' target='_blank'>view</a>" : "") + "</td></tr>";
       }).join("");
       cgSec = '<div class="ov-sec-label" style="margin-top:22px">Congressional Trading (Senate &amp; House)</div>' +
-        "<div class='ins-howto'>💼 Trades pessoais de membros do Congresso no papel (STOCK Act): valores são <b>faixas</b> divulgadas até ~45 dias após a execução. Indicador acompanhado mas debatido — apresentado como dado. Fonte: <b>Senate eFD + House Clerk</b> (via FMP). <b>Limite do plano free:</b> só os disclosures mais recentes (histórico completo requer plano pago).</div>" +
+        "<div class='ins-howto'>💼 Personal trades by members of Congress in the stock (STOCK Act): amounts are <b>ranges</b> disclosed up to ~45 days after execution. A tracked but debated indicator — presented as data. Source: <b>Senate eFD + House Clerk</b> (via FMP). <b>Free-plan limit:</b> only the most recent disclosures (full history requires a paid plan).</div>" +
         cgK +
-        "<div class='table-wrap'><table class='ins-tbl'><thead><tr><th>Membro</th><th>Câmara</th><th>Distrito</th><th>Tipo</th><th>Faixa</th><th>Transação</th><th>Divulgado</th><th>Filing</th></tr></thead><tbody>" + cgRows + "</tbody></table></div>";
+        "<div class='table-wrap'><table class='ins-tbl'><thead><tr><th>Member</th><th>Chamber</th><th>District</th><th>Type</th><th>Range</th><th>Transaction</th><th>Disclosed</th><th>Filing</th></tr></thead><tbody>" + cgRows + "</tbody></table></div>";
     }
 
-    var src = '<div class="ic-src" style="margin-top:18px">FONTE OFICIAL — SEC Form 4 (Insider Transactions Data Sets, data.sec.gov) · Congressional via Senate eFD/House Clerk (FMP) · preço Bloomberg · dados de ' + fmtDate(d.as_of) + ".</div>";
+    var src = '<div class="ic-src" style="margin-top:18px">OFFICIAL SOURCE — SEC Form 4 (Insider Transactions Data Sets, data.sec.gov) · Congressional via Senate eFD/House Clerk (FMP) · Bloomberg price · data as of ' + fmtDate(d.as_of) + ".</div>";
 
     return "<div class='ins-tab'>" + banner + howto + kpis + read + chart + topTbl + lgTbl + typeSec + btSec + cgSec + src + "</div>";
   };
@@ -178,7 +178,7 @@
       '<line x1="' + pad.l + '" x2="' + (w - pad.r) + '" y1="' + BY(0).toFixed(1) + '" y2="' + BY(0).toFixed(1) + '" stroke="#e5e7eb"/>';
     var xl = "";
     for (var i = 0; i < n; i += Math.ceil(n / 8)) xl += '<text x="' + BX(i).toFixed(1) + '" y="' + (h - 10) + '" text-anchor="middle" font-size="8.5" fill="#94a3b8">' + months[i] + "</text>";
-    var leg = '<div class="ml-legend"><span class="ml-leg"><span class="ml-sw" style="background:#dc2626;opacity:.6"></span>Net $ mensal (dir)</span><span class="ml-leg"><span class="ml-sw" style="background:#1b3454"></span>' + d.ticker + ' (esq)</span></div>';
+    var leg = '<div class="ml-legend"><span class="ml-leg"><span class="ml-sw" style="background:#dc2626;opacity:.6"></span>Monthly net $ (right)</span><span class="ml-leg"><span class="ml-sw" style="background:#1b3454"></span>' + d.ticker + ' (esq)</span></div>';
     return '<svg viewBox="0 0 ' + w + " " + h + '" width="100%">' + rax + barSvg + pl + lax + xl + "</svg>" + leg;
   }
 })();

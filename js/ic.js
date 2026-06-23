@@ -39,13 +39,13 @@
     // exec summary
     var statbox = '<div class="ic-statbox"><b>' + d.name + " (" + ticker + ")</b> · " + d.as_of +
       "  |  Price <b>" + px(hpx) + "</b>  |  Mkt Cap <b>" + fBig(hmc) + "</b>  |  EV <b>" + fBig(hev) + "</b></div>";
-    var execTag = d.exec_is_synth ? '<span class="ic-synth-tag">SÍNTESE FUNDAMENTADA</span>' : "";
+    var execTag = d.exec_is_synth ? '<span class="ic-synth-tag">GROUNDED SYNTHESIS</span>' : "";
     var mgmt = d.management_html ? '<div class="ic-mgmt"><b>Management:</b> ' + stripP(d.management_html) + "</div>" : "";
 
     var scen = "";
     if (d.scenarios && d.scenarios.length) {
-      scen = '<div class="ic-sub">Scenarios (' + yearPlus1(d.as_of) + ') <span class="ic-synth-tag">síntese</span></div>' +
-        '<div class="table-wrap"><table class="scen-tbl"><thead><tr><th>Scenario</th><th>O que precisa acontecer</th></tr></thead><tbody>' +
+      scen = '<div class="ic-sub">Scenarios (' + yearPlus1(d.as_of) + ') <span class="ic-synth-tag">synthesis</span></div>' +
+        '<div class="table-wrap"><table class="scen-tbl"><thead><tr><th>Scenario</th><th>What needs to happen</th></tr></thead><tbody>' +
         d.scenarios.map(function (x) {
           return '<tr><td class="scen scen-' + x.name.toLowerCase() + '">' + x.name + "</td><td>" + x.what + "</td></tr>";
         }).join("") + "</tbody></table></div>";
@@ -82,7 +82,7 @@
     });
     var parts = [
       "<b>SEC EDGAR</b> — 10-K / 10-Q / 8-K (financials oficiais)",
-      "<b>Bloomberg</b> — preço, EV, consenso BEst",
+      "<b>Bloomberg</b> — price, EV, BEst consensus",
     ];
     var fl = Object.keys(firms);
     if (fl.length) parts.push("<b>" + fl.join(", ") + "</b> — sizing de TAM e market-share");
@@ -90,7 +90,7 @@
     if (hasShare) parts.push("SEC 13F + proxy statement (acionistas)");
     return '<div class="ic-sources"><div class="ic-sources-t">Sources</div>' +
       parts.join(" · ") +
-      '.<div class="ic-src-note">⚠️ TAM e market-share são <b>estimativas direcionais</b> (sizing de indústria + análise própria), não números oficiais. Os financials (receita, margem, EPS, FCF) são 100% oficiais do SEC EDGAR.</div></div>';
+      '.<div class="ic-src-note">⚠️ TAM and market-share are <b>directional estimates</b> (industry sizing + own analysis), not official figures. The financials (revenue, margin, EPS, FCF) are 100% official from SEC EDGAR.</div></div>';
   }
 
   window.icGo = function (id) {
@@ -160,7 +160,7 @@
     return '<div class="ic-card"><div class="ic-comp-title">' + c.title + estTag(c) + "</div>" +
       '<svg viewBox="0 0 ' + w + " " + h + '" width="100%">' +
       '<line x1="' + pad.l + '" x2="' + (w - pad.r) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="#e5e7eb"/>' + bars + "</svg>" +
-      (c.source ? '<div class="ic-fin-note">Fonte: ' + c.source + "</div>" : "") + "</div>";
+      (c.source ? '<div class="ic-fin-note">Source: ' + c.source + "</div>" : "") + "</div>";
   }
 
   // economia por segmento: receita + margem EBIT + % de contribuicao ao lucro
@@ -171,8 +171,8 @@
         "<td class='num'><b>" + (r.contrib != null ? r.contrib + "%" : "—") + "</b><div class='se-bar'><div style='width:" + Math.max(0, Math.min(100, r.contrib || 0)) + "%;background:" + (r.color || "#1b3454") + "'></div></div></td></tr>";
     }).join("");
     return '<div class="ic-card"><div class="ic-comp-title">' + c.title + estTag(c) + "</div>" +
-      '<div class="table-wrap"><table class="se-tbl"><thead><tr><th>Segmento</th><th class="num">Receita</th><th class="num">M. EBIT</th><th class="num">% do EBIT</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
-      (c.source ? '<div class="ic-fin-note">Fonte: ' + c.source + "</div>" : "") + "</div>";
+      '<div class="table-wrap"><table class="se-tbl"><thead><tr><th>Segment</th><th class="num">Revenue</th><th class="num">EBIT margin</th><th class="num">% of EBIT</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+      (c.source ? '<div class="ic-fin-note">Source: ' + c.source + "</div>" : "") + "</div>";
   }
 
   // matriz competitiva: concorrentes/canais (linhas) x dimensoes (colunas)
@@ -184,20 +184,20 @@
     }).join("");
     return '<div class="ic-card"><div class="ic-comp-title">' + c.title + "</div>" +
       '<div class="table-wrap"><table class="cm-tbl"><thead>' + hd + "</thead><tbody>" + rows + "</tbody></table></div>" +
-      (c.source ? '<div class="ic-fin-note">Fonte: ' + c.source + "</div>" : "") + "</div>";
+      (c.source ? '<div class="ic-fin-note">Source: ' + c.source + "</div>" : "") + "</div>";
   }
   function estTag(c) { return c.estimate ? '<span class="ic-synth-tag">ESTIMATIVA</span>' : ""; }
 
   // comparação com pares — tabela (empresa destacada), montada dos financials oficiais das 40 cias
   function peersComp(c) {
-    var hdr = "<tr><th>Empresa</th>" + c.metrics.map(function (m) { return '<th class="num">' + m + "</th>"; }).join("") + "</tr>";
+    var hdr = "<tr><th>Company</th>" + c.metrics.map(function (m) { return '<th class="num">' + m + "</th>"; }).join("") + "</tr>";
     var rows = c.rows.map(function (r) {
       return "<tr" + (r.is_self ? ' class="peer-self"' : "") + "><td>" + r.name + ' <span class="peer-tk">' + r.ticker + "</span></td>" +
         r.vals.map(function (v) { return '<td class="num">' + (v == null ? "—" : v) + "</td>"; }).join("") + "</tr>";
     }).join("");
     return '<div class="ic-card"><div class="ic-comp-title">' + c.title + "</div>" +
       '<div class="table-wrap"><table class="peer-tbl"><thead>' + hdr + "</thead><tbody>" + rows + "</tbody></table></div>" +
-      (c.source ? '<div class="ic-fin-note">Fonte: ' + c.source + "</div>" : "") + "</div>";
+      (c.source ? '<div class="ic-fin-note">Source: ' + c.source + "</div>" : "") + "</div>";
   }
 
   function tamComp(c) {
@@ -225,10 +225,49 @@
   }
 
   function shareTrendComp(c) {
-    var data = c.years.map(function (y, i) { return [parseInt(y, 10), c.share[i]]; });
-    var svg = multiLineSVG([{ label: "NVDA share %", color: "#16a34a", data: data }],
-      { yfmt: function (v) { return Math.round(v) + "%"; } });
-    return '<div class="ic-card"><div class="ic-card-title">' + (c.title || "") + estTag(c) + "</div>" + svg + srcNote(c) + "</div>";
+    var years = c.years.map(function (y) { return parseInt(y, 10); });
+    var n = years.length;
+    // suporta múltiplos players: série principal (c.share) + c.competitors[]
+    var series = [{ label: c.label || "Share", color: c.color || "#16a34a", share: c.share }];
+    if (c.competitors) c.competitors.forEach(function (s) { series.push({ label: s.label, color: s.color, share: s.share, dash: s.dash }); });
+    var multi = series.length > 1;
+    var allv = []; series.forEach(function (s) { s.share.forEach(function (v) { allv.push(v); }); });
+    var mn = Math.min.apply(null, allv), mx = Math.max.apply(null, allv);
+    // eixo Y com piso sensato (não-zero, mas sempre rotulado) p/ mostrar a tendência sem enganar
+    var ymin = Math.max(0, Math.floor((mn - 6) / 10) * 10);
+    var ymax = Math.min(100, Math.ceil((mx + 4) / 10) * 10);
+    if (ymax - ymin < 20) { ymax = Math.min(100, ymin + 20); }
+    var W = 760, H = multi ? 320 : 300, pL = 46, pR = 14, pT = 18, pB = multi ? 50 : 34, iw = W - pL - pR, ih = H - pT - pB;
+    var X = function (i) { return pL + (n > 1 ? i / (n - 1) * iw : iw / 2); };
+    var Y = function (v) { return pT + ih - (v - ymin) / (ymax - ymin) * ih; };
+    var o = ["<svg viewBox='0 0 " + W + " " + H + "' width='100%' xmlns='http://www.w3.org/2000/svg' font-family=\"-apple-system,Segoe UI,sans-serif\">"];
+    for (var g = ymin; g <= ymax + 0.01; g += 10) {
+      var gy = Y(g);
+      o.push("<line x1='" + pL + "' x2='" + (W - pR) + "' y1='" + gy.toFixed(1) + "' y2='" + gy.toFixed(1) + "' stroke='#eef1f5'/>");
+      o.push("<text x='" + (pL - 5) + "' y='" + (gy + 3).toFixed(1) + "' text-anchor='end' font-size='9' fill='#94a3b8'>" + g + "%</text>");
+    }
+    var step = n > 13 ? 2 : 1;
+    series.forEach(function (s) {
+      var pts = years.map(function (_, i) { return X(i).toFixed(1) + "," + Y(s.share[i]).toFixed(1); }).join(" ");
+      if (!multi) o.push("<polygon points='" + X(0).toFixed(1) + "," + Y(ymin).toFixed(1) + " " + pts + " " + X(n - 1).toFixed(1) + "," + Y(ymin).toFixed(1) + "' fill='" + s.color + "' opacity='0.08'/>");
+      o.push("<polyline fill='none' stroke='" + s.color + "' stroke-width='2'" + (s.dash ? " stroke-dasharray='5 4'" : "") + " points='" + pts + "'/>");
+      years.forEach(function (yr, i) {
+        o.push("<circle cx='" + X(i).toFixed(1) + "' cy='" + Y(s.share[i]).toFixed(1) + "' r='3.4' fill='" + s.color + "' data-eqtip=\"" + s.label + " " + yr + ": " + s.share[i] + "%\"/>");
+      });
+    });
+    years.forEach(function (yr, i) {
+      if (i % step === 0 || i === n - 1) o.push("<text x='" + X(i).toFixed(1) + "' y='" + (pT + ih + 15) + "' text-anchor='middle' font-size='8.5' fill='#94a3b8'>'" + String(yr).slice(2) + "</text>");
+    });
+    if (multi) {
+      var lx = pL, ly = H - 12;
+      series.forEach(function (s) {
+        o.push("<rect x='" + lx + "' y='" + (ly - 9) + "' width='11' height='11' rx='2' fill='" + s.color + "'/>");
+        o.push("<text x='" + (lx + 15) + "' y='" + ly + "' font-size='10' fill='#475569'>" + s.label + "</text>");
+        lx += 15 + s.label.length * 6.2 + 24;
+      });
+    }
+    o.push("</svg>");
+    return '<div class="ic-card"><div class="ic-card-title">' + (c.title || "") + estTag(c) + "</div>" + o.join("") + srcNote(c) + "</div>";
   }
 
   function shareholdersComp(c) {
@@ -237,9 +276,9 @@
         '<div class="sh-pct">' + hd.pct + '%<span class="sh-vote">voto ' + (hd.voting != null ? hd.voting : hd.pct) + "%</span></div>" +
         (hd.note ? '<div class="sh-note">' + hd.note + "</div>" : "") + "</div>";
     }).join("");
-    return '<div class="ic-card"><div class="ic-card-title">' + (c.title || "Estrutura de acionistas") + "</div>" +
+    return '<div class="ic-card"><div class="ic-card-title">' + (c.title || "Shareholder structure") + "</div>" +
       '<div class="sh-grid">' + cards + "</div>" +
-      (c.others ? '<div class="sh-others">+ Outros (institucionais menores, varejo, ETFs): <b>~' + c.others + "%</b> econômico</div>" : "") +
+      (c.others ? '<div class="sh-others">+ Others (smaller institutions, retail, ETFs): <b>~' + c.others + "%</b> econômico</div>" : "") +
       srcNote(c) + "</div>";
   }
 
@@ -247,7 +286,7 @@
     var price = c.price != null ? "$" + c.price.toFixed(2) : "—";
     var intro = '<p class="val-intro"><b>' + c.ticker + "</b> a " + price + " (" + c.as_of + ") negocia a:</p>";
     var grid = '<div class="val-grid">' + c.metrics.map(function (m) {
-      var tg = m.tag ? '<span class="val-tag val-' + (m.tag === "actual" ? "act" : m.tag === "consenso" ? "con" : "x") + '">' + m.tag + "</span>" : "";
+      var tg = m.tag ? '<span class="val-tag val-' + (m.tag === "actual" ? "act" : m.tag === "consensus" ? "con" : "x") + '">' + m.tag + "</span>" : "";
       return '<div class="val-metric"><span class="val-mlabel">' + m.label + tg + '</span><span class="val-mval">' + m.value + "</span></div>";
     }).join("") + "</div>";
     var peersHtml = "";
@@ -263,7 +302,7 @@
     }
     var scenHtml = "";
     if (c.scenarios && c.scenarios.length && c.scenarios[0].rev) {
-      scenHtml = '<div class="val-sub">Cenários (12m) <span class="ic-synth-tag">síntese</span></div>' +
+      scenHtml = '<div class="val-sub">Scenarios (12m) <span class="ic-synth-tag">synthesis</span></div>' +
         '<div class="table-wrap"><table class="scenv-tbl"><thead><tr><th>Scenario</th><th>Rev FY+1</th><th>EBITDA margin</th><th>EPS FY+1</th></tr></thead><tbody>' +
         c.scenarios.map(function (s) {
           return '<tr><td class="scen scen-' + s.name.toLowerCase() + '">' + s.name + "</td><td>" + (s.rev || "—") +
@@ -274,7 +313,7 @@
   }
 
   function icHistoryComp(c) {
-    var head = '<tr><th>IC como % da receita</th>' +
+    var head = '<tr><th>IC as % of revenue</th>' +
       c.years.map(function (y) { return '<th class="num">FY' + String(y).slice(2) + "</th>"; }).join("") +
       '<th class="num ich-d">Δ 10a</th></tr>';
     var body = c.rows.map(function (r) {
@@ -353,9 +392,8 @@
     var xsY = years.slice(1).map(function (y) { return parseInt(y, 10); });
     var fyLab = function (x) { return "FY" + String(x).slice(2); };
     var yoy = multiLineSVG(lines, { yfmt: function (v) { return Math.round(v) + "%"; }, y0: true, xs: xsY, xlabel: fyLab });
-    return '<div class="ic-card"><div class="ic-card-title">' + (c.title || "Revenue por segmento") + "</div>" + stacked +
-      '<div class="ml-legend">' + legend + "</div>" + srcNote(c) + "</div>" +
-      '<div class="ic-card"><div class="ic-card-title">YoY % por segmento</div>' + yoy + "</div>";
+    return '<div class="ic-card"><div class="ic-card-title">' + (c.title || "Revenue by segment") + "</div>" + stacked +
+      '<div class="ml-legend">' + legend + "</div>" + srcNote(c) + "</div>";
   }
 
   function icBarsComp(c) {
@@ -390,7 +428,7 @@
     return '<div class="ic-card"><div class="ic-card-title">ROIC % — reported vs ex-goodwill</div>' + roic + srcNote(c) + "</div>" +
       '<div class="ic-card"><div class="ic-card-title">ROE % — reported vs ex-goodwill</div>' + roe + "</div>";
   }
-  function srcNote(c) { return c.source ? '<div class="ic-fin-note">Fonte: ' + c.source + "</div>" : ""; }
+  function srcNote(c) { return c.source ? '<div class="ic-fin-note">Source: ' + c.source + "</div>" : ""; }
 
   var CAT_COLOR = { FOUNDING: "#1E3A5F", GOVERNANCE: "#f59e0b", PRODUCT: "#16a34a", "M&A": "#1b3454", REGULATORY: "#dc2626" };
   function timelineComp(c) {

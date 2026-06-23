@@ -17,7 +17,7 @@
     cur.ticker = ticker; cur.range = "10Y"; cur.mode = "indexed";
     var h = d.header || {};
     var banner = '<div class="ic-banner"><h2>' + d.name + " (" + ticker + ") — Price Action</h2>" +
-      '<div class="ic-thesis">Histórico de preço vs S&amp;P 500, marcadores de era e performance relativa</div></div>' +
+      '<div class="ic-thesis">Price history vs S&amp;P 500, era markers and relative performance</div></div>' +
       '<div class="ic-statbox">Price <b>' + (h.price != null ? "$" + h.price.toFixed(2) : "—") + "</b> &nbsp;|&nbsp; Mkt Cap <b>" + fBig(h.mktcap) +
       "</b> &nbsp;|&nbsp; EV <b>" + fBig(h.ev) + "</b> &nbsp;|&nbsp; Fwd P/E <b>" + (h.fwd_pe != null ? h.fwd_pe.toFixed(1) + "x" : "—") +
       '</b> <span style="float:right;color:#94a3b8;font-size:11px">live · ' + fmtDate(h.asof) + "</span></div>";
@@ -31,10 +31,10 @@
     var chart = '<div class="chart-box pa-chart-box"><div id="pa-chart"></div></div>';
 
     // era cards (renderizados em refresh() p/ acompanhar o benchmark)
-    var cards = '<div class="ov-sec-label" style="margin-top:24px">Comentário era-a-era <span style="font-weight:400;text-transform:none;color:#94a3b8">— fundamento (receita oficial) + preço vs benchmark</span></div><div class="era-grid" id="pa-eras"></div>';
+    var cards = '<div class="ov-sec-label" style="margin-top:24px">Era-by-era commentary <span style="font-weight:400;text-transform:none;color:#94a3b8">— fundamentals (official revenue) + price vs benchmark</span></div><div class="era-grid" id="pa-eras"></div>';
 
     return "<div class='pa-tab'>" + banner +
-      '<div class="ov-sec-label" style="margin-top:18px">Stock price history <span style="font-weight:400;text-transform:none">(desde 1999 IPO · split-adjusted · semanal)</span></div>' +
+      '<div class="ov-sec-label" style="margin-top:18px">Stock price history <span style="font-weight:400;text-transform:none">(since IPO · split-adjusted · weekly)</span></div>' +
       toggles + retLabel + chart + cards + "</div>";
   };
 
@@ -92,7 +92,7 @@
     var bR = Math.round((vis[vis.length - 1][B.col] / vis[0][B.col] - 1) * 100);
     var rl = document.getElementById("pa-retlabel");
     var yrs = cur.range === "MAX" ? "22-year" : (cur.range === "YTD" ? "YTD" : cur.range + " ");
-    if (rl) rl.innerHTML = yrs + " return: <b class='pos'>" + d.ticker + " " + pctSign(nvR) + "</b> &nbsp;·&nbsp; " + B.name + " <b>" + pctSign(bR) + "</b>";
+    if (rl) rl.innerHTML = yrs + "return: <b class='pos'>" + d.ticker + " " + pctSign(nvR) + "</b> &nbsp;·&nbsp; " + B.name + " <b>" + pctSign(bR) + "</b>";
     drawPA(d, vis);
     eraCards(d);
   }

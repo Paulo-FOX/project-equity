@@ -64,7 +64,7 @@
       { name: "Op. Income YoY%", color: "#16a34a", data: d.charts.trio.map(function (t) { return t.oi; }) },
       { name: "Net Income YoY%", color: "#16a34a", dashed: true, data: d.charts.trio.map(function (t) { return t.ni; }) }
     ], function (v) { return Math.round(v) + "%"; });
-    var cagrTable = '<table class="er-cagr"><thead><tr><th></th><th>CAGR 10Y</th><th>CAGR 5Y</th><th>CAGR 2Y</th><th>Tri atual YoY</th></tr></thead><tbody>' +
+    var cagrTable = '<table class="er-cagr"><thead><tr><th></th><th>CAGR 10Y</th><th>CAGR 5Y</th><th>CAGR 2Y</th><th>Latest Q YoY</th></tr></thead><tbody>' +
       d.cagr.map(function (r) { return "<tr><td>" + r.label + "</td><td>" + pct(r.c10) + "</td><td>" + pct(r.c5) + "</td><td>" + pct(r.c2) + "</td><td class='er-q'>" + pct(r.q) + "</td></tr>"; }).join("") + "</tbody></table>";
     var callouts = d.callouts_html.map(function (c) { return '<div class="er-callout">⚠️ ' + c + "</div>"; }).join("");
     var sec1 = bar("1. Headline — Executive Summary") +
@@ -78,7 +78,7 @@
     var mt = d.margins_table || {};
     var mtbl = "";
     if (mt.cols) {
-      mtbl = '<div class="table-wrap"><table class="er-mtbl"><thead><tr><th>Métrica</th>' + mt.cols.map(function (c) { return "<th class='num'>" + c + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      mtbl = '<div class="table-wrap"><table class="er-mtbl"><thead><tr><th>Metric</th>' + mt.cols.map(function (c) { return "<th class='num'>" + c + "</th>"; }).join("") + "</tr></thead><tbody>" +
         mt.rows.map(function (r) {
           var sub = r.label.indexOf("↳") === 0;
           return "<tr class='" + (sub ? "er-sub" : "") + "'><td>" + r.label + "</td>" + r.vals.map(function (v) { return "<td class='num'>" + v + "</td>"; }).join("") +
@@ -99,7 +99,7 @@
     var notes = d.cc.notes.map(function (nn) { return '<div class="er-note"><span class="er-note-t">' + nn.topic + "</span>" + nn.html + "</div>"; }).join("");
     var qa = d.cc.qa.map(function (x) { return '<div class="er-qa"><div class="er-q-q">Q: ' + x.q + "</div><div class='er-q-a'>" + x.html + "</div></div>"; }).join("");
     var sec5 = bar("5. Conference Call — Key Points") + '<div class="er-prose">' + d.cc.headline_html + "</div>" + quotes +
-      '<div class="er-sublabel">Notas por tópico</div>' + notes + '<div class="er-sublabel">Q&amp;A — o que importou</div>' + qa;
+      '<div class="er-sublabel">Notes by topic</div>' + notes + '<div class="er-sublabel">Q&amp;A — what mattered</div>' + qa;
 
     // 6. Thesis Update + Trade Idea
     var act = (d.trade.action || "").toUpperCase();
@@ -108,19 +108,19 @@
       '<div class="er-trade-body">' + d.trade.rationale_html + "</div></div>";
     var sec6 = bar("6. Thesis Update") +
       '<div class="er-thesis-grid">' +
-        '<div class="er-th-card"><div class="er-th-t">Tese central</div>' + d.thesis.core + "</div>" +
-        '<div class="er-th-card"><div class="er-th-t">Novos drivers</div>' + d.thesis.drivers + "</div>" +
-        '<div class="er-th-card er-bear"><div class="er-th-t">Bear case / riscos</div>' + d.thesis.bear + "</div>" +
-        '<div class="er-th-card"><div class="er-th-t">Monitorar no próximo tri</div>' + d.thesis.monitor + "</div>" +
+        '<div class="er-th-card"><div class="er-th-t">Core thesis</div>' + d.thesis.core + "</div>" +
+        '<div class="er-th-card"><div class="er-th-t">New drivers</div>' + d.thesis.drivers + "</div>" +
+        '<div class="er-th-card er-bear"><div class="er-th-t">Bear case / risks</div>' + d.thesis.bear + "</div>" +
+        '<div class="er-th-card"><div class="er-th-t">Monitor next quarter</div>' + d.thesis.monitor + "</div>" +
       "</div>" + trade;
 
-    var src = '<div class="ic-src" style="margin-top:18px">FONTE OFICIAL — ' + d.source + "</div>";
+    var src = '<div class="ic-src" style="margin-top:18px">OFFICIAL SOURCE — ' + d.source + "</div>";
 
     // cabecalho FOX (so na impressao) + botao Salvar PDF
     var printHeader = '<div class="ind-print-header"><img src="assets/fox-logo.svg" alt="FOX" class="ind-print-logo">' +
       '<div class="ind-print-meta"><b>' + d.name + " (" + ticker + ") — " + d.quarter_label + " Earnings Review</b>" +
       "<span>Fox Investimentos · " + d.reported + "</span></div></div>";
-    var pdfBar = '<div class="er-pdf-bar"><button class="ind-pdf-btn" onclick="window.print()" title="Salvar/imprimir este Earnings Review em PDF">⎙ Salvar PDF</button></div>';
+    var pdfBar = '<div class="er-pdf-bar"><button class="ind-pdf-btn" onclick="window.print()" title="Save/print this Earnings Review as PDF">⎙ Save PDF</button></div>';
 
     return "<div class='er-tab'>" + printHeader + pdfBar + banner + kpis + sec1 + sec2 + sec3 + sec4 + sec5 + sec6 + src + "</div>";
   };

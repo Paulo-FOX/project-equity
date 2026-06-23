@@ -177,9 +177,9 @@
     var profiles =
       '<div class="profile-row">' +
         '<div class="profile-card"><div class="pc-title">GROWTH PROFILE — CAGRS</div>' + cagrTable +
-          '<div class="pc-note">Revenue e Net income (GAAP, SEC). EPS por ação distorce por splits.</div></div>' +
+          '<div class="pc-note">Revenue and Net income (GAAP, SEC). Per-share EPS is distorted by splits.</div></div>' +
         '<div class="profile-card"><div class="pc-title">RETURNS PROFILE — ROIC % (10Y)</div>' +
-          barChart(s.roic, "#16a34a", "%") + '<div class="pc-note">ROIC = NOPAT / capital investido líquido de caixa.</div></div>' +
+          barChart(s.roic, "#16a34a", "%") + '<div class="pc-note">ROIC = NOPAT / invested capital, net of cash.</div></div>' +
         '<div class="profile-card"><div class="pc-title">CASH GENERATION — FCF (10Y)</div>' +
           barChart(s.fcf, "#1b3454", "$B") + '<div class="pc-note">FCF = OCF − capex (SEC).</div></div>' +
       '</div>';
@@ -201,7 +201,7 @@
       '<div class="chart-row">' +
         '<div class="chart-box"><div class="cb-title">Stock Price (5Y)</div>' +
           lineChart(s.price, "#1b3454", function (v) { return "$" + Math.round(v); }, null, "price") + '</div>' +
-        '<div class="chart-box"><div class="cb-title">Forward P/E (5Y, com média 5Y)</div>' +
+        '<div class="chart-box"><div class="cb-title">Forward P/E (5Y, with 5Y avg)</div>' +
           lineChart(s.fwdpe, "#1b3454", function (v) { return v.toFixed(0) + "x"; }, d.fwdpe_5y_avg, "pe") + '</div>' +
       '</div>';
 
@@ -211,7 +211,7 @@
     var cr = "";
     if (cats.length || rsks.length) {
       cr = '<div class="cat-risk-row">' +
-        '<div class="cat-col"><div class="cr-title">CATALISADORES — em ordem de relevância</div>' + liList(cats, "ol") + '</div>' +
+        '<div class="cat-col"><div class="cr-title">CATALYSTS — in order of relevance</div>' + liList(cats, "ol") + '</div>' +
         '<div class="risk-col"><div class="cr-title">PRIMARY RISKS</div>' + liList(rsks, "ul") + '</div>' +
       '</div>';
     }
@@ -219,10 +219,10 @@
     // Detailed tabs
     var tabs =
       '<div class="ov-sec-label">DETAILED TABS</div><div class="detail-tabs">' +
-        dtab("ic", "Investment Case →", "Tese completa, vantagem competitiva, harness") +
-        dtab("pa", "Price Action →", "Histórico de preço e era markers") +
-        dtab("val", "Valuation →", "Fwd P/E, múltiplos, projeção") +
-        dtab("er", "Earnings Review →", "Resultados trimestrais e calls") +
+        dtab("ic", "Investment Case →", "Full thesis, competitive advantage, harness") +
+        dtab("pa", "Price Action →", "Price history and era markers") +
+        dtab("val", "Valuation →", "Fwd P/E, multiples, projection") +
+        dtab("er", "Earnings Review →", "Quarterly results and calls") +
       '</div>';
 
     return '<div class="ov-rich">' + banner + highlights + thesis + profiles + em + charts + cr + tabs + '</div>';

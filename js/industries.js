@@ -143,14 +143,14 @@
 
   window.renderIndustry = function (key) {
     var d = IND[key];
-    if (!d) return '<div class="ind-wrap"><div class="ind-empty">Relatório em breve.</div></div>';
+    if (!d) return '<div class="ind-wrap"><div class="ind-empty">Report coming soon.</div></div>';
     var h = "";
     // cabecalho que SO aparece na impressao (PDF) — branding FOX
     h += '<div class="ind-print-header"><img src="assets/fox-logo.svg" alt="FOX" class="ind-print-logo">' +
       '<div class="ind-print-meta"><b>' + d.title + " — " + d.kind + "</b><span>" + d.subtitle +
       " · Fox Investimentos · gerado " + (d.as_of || "") + "</span></div></div>";
     h += '<div class="ind-head"><div><h2>' + d.title + " — " + d.kind + "</h2><div class=\"ind-sub\">" + d.subtitle + "</div></div>" +
-      '<button class="ind-pdf-btn" onclick="window.print()" title="Salvar/imprimir este relatório em PDF">⎙ Salvar PDF</button></div>';
+      '<button class="ind-pdf-btn" onclick="window.print()" title="Save/print this report as PDF">⎙ Salvar PDF</button></div>';
     h += '<div class="ind-cards" style="grid-template-columns:repeat(' + Math.min(d.cards.length, 5) + ',1fr)">' + d.cards.map(cardHtml).join("") + "</div>";
     if (d.ad_revenue) h += indToggle();
     h += bullets("The state of play", d.state_of_play);
@@ -160,7 +160,7 @@
       var yo = ann ? d.ad_yoy_annual : d.ad_yoy;
       var labs = ann ? rev.years : rev.quarters;
       var gd = ann ? null : d.guidance;
-      var sub = ann ? (d.revenue_sub_annual || "$B/ano") : (d.revenue_sub || "$B/trimestre · guidance como faixa");
+      var sub = ann ? (d.revenue_sub_annual || "$B/ano") : (d.revenue_sub || "$B/quarter · guidance as a range");
       var stack = d.revenue_stack !== false;  // PADRAO: empilhado full-width (tamanho uniforme em todas as industrias)
       var barsC = groupedBars(labs, rev.series, { guidance: gd, h: stack ? 340 : 300 });
       var yoyC = multiLine(labs, yo.series, { pct: true, zero: true, guidance: gd, h: stack ? 340 : 300 });

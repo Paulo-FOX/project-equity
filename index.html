@@ -13,6 +13,8 @@
 <script src="./data/home.js"></script>
 <script src="./data/calendar.js"></script>
 <script src="./data/reports.js"></script>
+<script src="./data/returns.js"></script>
+<script src="./data/charts_data.js"></script>
 <script src="./data/abnb.js"></script>
 <script src="./data/amzn.js"></script>
 <script src="./data/avgo.js"></script>
@@ -29,6 +31,7 @@
 <script src="./data/ov_adbe.js"></script><script src="./data/ic_adbe.js"></script><script src="./data/val_adbe.js"></script><script src="./data/pa_adbe.js"></script><script src="./data/er_adbe.js"></script><script src="./data/insider_adbe.js"></script>
 <script src="./data/ov_amd.js"></script><script src="./data/ic_amd.js"></script><script src="./data/val_amd.js"></script><script src="./data/pa_amd.js"></script><script src="./data/er_amd.js"></script><script src="./data/insider_amd.js"></script>
 <script src="./data/ov_amzn.js"></script><script src="./data/ic_amzn.js"></script><script src="./data/val_amzn.js"></script><script src="./data/pa_amzn.js"></script><script src="./data/er_amzn.js"></script><script src="./data/insider_amzn.js"></script>
+<script src="./data/ov_asml.js"></script><script src="./data/ic_asml.js"></script><script src="./data/val_asml.js"></script><script src="./data/pa_asml.js"></script><script src="./data/er_asml.js"></script><script src="./data/insider_asml.js"></script>
 <script src="./data/ov_avgo.js"></script><script src="./data/ic_avgo.js"></script><script src="./data/val_avgo.js"></script><script src="./data/pa_avgo.js"></script><script src="./data/er_avgo.js"></script><script src="./data/insider_avgo.js"></script>
 <script src="./data/ov_bby.js"></script><script src="./data/ic_bby.js"></script><script src="./data/val_bby.js"></script><script src="./data/pa_bby.js"></script><script src="./data/er_bby.js"></script><script src="./data/insider_bby.js"></script>
 <script src="./data/ov_bkng.js"></script><script src="./data/ic_bkng.js"></script><script src="./data/val_bkng.js"></script><script src="./data/pa_bkng.js"></script><script src="./data/er_bkng.js"></script><script src="./data/insider_bkng.js"></script>
@@ -53,9 +56,11 @@
 <script src="./data/ov_onon.js"></script><script src="./data/ic_onon.js"></script><script src="./data/val_onon.js"></script><script src="./data/pa_onon.js"></script><script src="./data/er_onon.js"></script><script src="./data/insider_onon.js"></script>
 <script src="./data/ov_orcl.js"></script><script src="./data/ic_orcl.js"></script><script src="./data/val_orcl.js"></script><script src="./data/pa_orcl.js"></script><script src="./data/er_orcl.js"></script><script src="./data/insider_orcl.js"></script>
 <script src="./data/ov_pltr.js"></script><script src="./data/ic_pltr.js"></script><script src="./data/val_pltr.js"></script><script src="./data/pa_pltr.js"></script><script src="./data/er_pltr.js"></script><script src="./data/insider_pltr.js"></script>
+<script src="./data/ov_sap.js"></script><script src="./data/ic_sap.js"></script><script src="./data/val_sap.js"></script><script src="./data/pa_sap.js"></script><script src="./data/er_sap.js"></script><script src="./data/insider_sap.js"></script>
 <script src="./data/ov_shop.js"></script><script src="./data/ic_shop.js"></script><script src="./data/val_shop.js"></script><script src="./data/pa_shop.js"></script><script src="./data/er_shop.js"></script><script src="./data/insider_shop.js"></script>
 <script src="./data/ov_sndk.js"></script><script src="./data/ic_sndk.js"></script><script src="./data/val_sndk.js"></script><script src="./data/pa_sndk.js"></script><script src="./data/er_sndk.js"></script><script src="./data/insider_sndk.js"></script>
 <script src="./data/ov_snow.js"></script><script src="./data/ic_snow.js"></script><script src="./data/val_snow.js"></script><script src="./data/pa_snow.js"></script><script src="./data/er_snow.js"></script><script src="./data/insider_snow.js"></script>
+<script src="./data/ov_spcx.js"></script><script src="./data/ic_spcx.js"></script><script src="./data/val_spcx.js"></script><script src="./data/pa_spcx.js"></script><script src="./data/er_spcx.js"></script><script src="./data/insider_spcx.js"></script>
 <script src="./data/ov_tgt.js"></script><script src="./data/ic_tgt.js"></script><script src="./data/val_tgt.js"></script><script src="./data/pa_tgt.js"></script><script src="./data/er_tgt.js"></script><script src="./data/insider_tgt.js"></script>
 <script src="./data/ov_tsla.js"></script><script src="./data/ic_tsla.js"></script><script src="./data/val_tsla.js"></script><script src="./data/pa_tsla.js"></script><script src="./data/er_tsla.js"></script><script src="./data/insider_tsla.js"></script>
 <script src="./data/ov_tsm.js"></script><script src="./data/ic_tsm.js"></script><script src="./data/val_tsm.js"></script><script src="./data/pa_tsm.js"></script><script src="./data/er_tsm.js"></script><script src="./data/insider_tsm.js"></script>
@@ -84,6 +89,8 @@
     <button class="top-bar-btn" id="tb-industries" onclick="switchTopBar('industries')">Industries</button>
     <button class="top-bar-btn" id="tb-calendar" onclick="switchTopBar('calendar')">Calendar</button>
     <button class="top-bar-btn" id="tb-aistack" onclick="switchTopBar('aistack')">AI Stack</button>
+    <button class="top-bar-btn" id="tb-charts" onclick="switchTopBar('charts')">Charts</button>
+    <button class="top-bar-btn" id="tb-returns" onclick="switchTopBar('returns')">Returns</button>
   </div>
   <h1>Project Equity <span class="brand-tag">FOX</span></h1>
   <div class="top-bar-right"><img src="assets/fox-logo-light.svg" alt="FOX Investimentos" class="fox-logo"></div>
@@ -102,7 +109,13 @@
     <div id="home-updates" class="home-updates"></div>
     <div class="home-toolbar">
       <input type="text" id="home-filter" placeholder="Filter by company, ticker, or sector…" oninput="renderHomeTable()">
-      <button id="home-aistack-btn" class="aistack-filter-btn" onclick="toggleAiStackFilter()" title="Show only AI Stack names"><span class="aistack-bolt">⚡</span> AI Stack</button>
+      <div class="home-chips">
+        <button class="home-chip active" data-grp="all" onclick="setHomeGroup('all')">All</button>
+        <button class="home-chip" data-grp="ai" onclick="setHomeGroup('ai')" title="AI Stack names"><span class="aistack-bolt">⚡</span> AI Stack</button>
+        <button class="home-chip" data-grp="mag7" onclick="setHomeGroup('mag7')">Mag 7</button>
+        <button class="home-chip" data-grp="consumer" onclick="setHomeGroup('consumer')">Retail/Consumer</button>
+        <button class="home-chip" data-grp="software" onclick="setHomeGroup('software')">Software</button>
+      </div>
       <span class="home-count" id="home-count"></span>
     </div>
     <div class="table-wrap home-table-wrap">
@@ -119,7 +132,11 @@
   <div class="sidebar">
     <div class="sidebar-section">
       <div class="sidebar-label">Company</div>
-      <select id="company-sel" onchange="selectCompany(this.value)"></select>
+      <div class="company-combo">
+        <input id="company-search" class="company-search" type="text" placeholder="Search ticker or name…" oninput="filterCompanies(this.value)" onfocus="this.select();openCompanyList()" onkeydown="if(event.key==='Escape'){this.blur();closeCompanyList();}" autocomplete="off" spellcheck="false">
+        <span class="company-caret">▾</span>
+      </div>
+      <div id="company-list" class="company-list"></div>
       <div id="company-meta" class="company-meta"></div>
     </div>
     <div class="sidebar-section">
@@ -179,6 +196,20 @@
 <script src="./data/ai_stack.js"></script>
 <script src="./js/ai_stack.js"></script>
 <script src="./js/app.js"></script>
+<script src="./js/returns.js"></script>
+<script src="./js/charts.js"></script>
+<div class="app-body" id="returns-app-body" style="display:none">
+  <div class="main-content"><div id="returns-container"></div></div>
+</div>
+<div class="app-body" id="charts-app-body" style="display:none">
+  <div class="charts-layout">
+    <div class="charts-side"><div id="charts-panel"></div></div>
+    <div class="charts-main">
+      <div class="charts-head"><h2>Charts</h2><p>Build interactive charts from any P&amp;L / cash-flow / balance-sheet metric. Pick companies, metrics, period and basis on the left — add as many charts as you want.</p></div>
+      <div id="charts-container"></div>
+    </div>
+  </div>
+</div>
 <div class="app-body" id="calendar-app-body" style="display:none">
   <div class="main-content"><div id="calendar-container"></div></div>
 </div>

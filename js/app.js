@@ -5,8 +5,8 @@
   var DATA = window.EQ_DATA || {};
   var HOME = window.EQ_HOME || { rows: [], as_of: "" };
   var STATUS_LABELS = {
-    em_estudo: "Em estudo", em_carteira: "Em carteira", monitorando: "Monitorando",
-    descartado: "Descartado"
+    em_estudo: "Under study", em_carteira: "In portfolio", monitorando: "Monitoring",
+    descartado: "Discarded"
   };
 
   var state = { ticker: null, view: "ov", sortKey: "mktcap", sortDir: -1 };
@@ -34,10 +34,24 @@
   function fmtPE(v) { return v == null ? '<span class="muted">—</span>' : v.toFixed(1) + "x"; }
 
   /* ---------- Home table ---------- */
+  // Nome curto p/ a coluna Company: remove sufixos corporativos (Inc, Corp, Systems,
+  // Holdings, Platforms, Technologies, Wholesale, /New, .com, etc.) p/ caber as colunas.
+  var NAME_SUFFIX = /(,?\s+(Incorporated|Inc|Corporation|Corp|Company|Co|Systems|Holdings|Holding|Platforms|Technologies|Technology|Group|Wholesale|International|Enterprises|Stores|Communications|Manufacturing|plc|Ltd|Limited|S\.?A|SE|N\.?V|AG|athletica)\b\.?)+\s*$/i;
+  // override por ticker p/ casos onde o nome curto preferido é a sigla
+  var NAME_OVERRIDE = { AMD: "AMD" };
+  function shortName(n) {
+    if (!n) return n;
+    if (/\bindex\b/i.test(n) || /\(/.test(n)) return n;   // benchmarks/índices intactos
+    var s = n.replace(/\s*\/\s*New\b\.?/i, "");            // "Corp /New" -> "Corp"
+    for (var i = 0; i < 5; i++) { var t = s.replace(NAME_SUFFIX, "").replace(/[,\s]+$/, ""); if (t === s) break; s = t; }
+    s = s.replace(/\.com$/i, "").replace(/[,\s]+$/, "");
+    return s || n;
+  }
   var COLS = [
     { key: "name", label: "Company", grp: "", align: "left", cell: function (r) {
         var badge = aiStackSet()[r.ticker] ? ' <span class="ai-badge" title="Part of the AI Stack — open the chain" onclick="event.stopPropagation();switchTopBar(\'aistack\')">AI Stack</span>' : "";
-        return '<span class="c-name">' + r.name + "</span>" + badge; } },
+        var nm = NAME_OVERRIDE[r.ticker] || shortName(r.name);
+        return '<span class="c-name" title="' + (r.name || "").replace(/"/g, "&quot;") + '">' + nm + "</span>" + badge; } },
     { key: "ticker", label: "Ticker", grp: "", align: "left", cell: function (r) {
         return '<span class="c-ticker">' + r.ticker + "</span>"; } },
     { key: "sector", label: "Sector", grp: "", align: "left", cell: function (r) { return r.sector || "—"; } },
@@ -92,18 +106,31 @@
     if (S && S.stages) S.stages.forEach(function (st) { st.members.forEach(function (m) { if (!m.uncovered) _aiSet[m.t] = 1; }); });
     return _aiSet;
   }
-  window.AI_STACK_FILTER = false;
-  window.toggleAiStackFilter = function () {
-    window.AI_STACK_FILTER = !window.AI_STACK_FILTER;
-    var b = el("home-aistack-btn"); if (b) b.classList.toggle("on", window.AI_STACK_FILTER);
+  window.HOME_GROUP = "all";
+  var HOME_MAG7 = { AAPL: 1, MSFT: 1, GOOGL: 1, AMZN: 1, NVDA: 1, META: 1, TSLA: 1 };
+  function homeGroupPass(r) {
+    var g = window.HOME_GROUP;
+    if (g === "all") return true;
+    if (g === "ai") return !!aiStackSet()[r.ticker];
+    if (g === "mag7") return !!HOME_MAG7[r.ticker];
+    if (g === "software") return r.sector === "Software";
+    if (g === "consumer") return /Consumer|Retail|Travel|E-commerce|Mobility/.test(r.sector || "");
+    return true;
+  }
+  window.setHomeGroup = function (g) {
+    window.HOME_GROUP = g;
+    document.querySelectorAll("#home-app-body .home-chip").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-grp") === g);
+    });
     renderHomeTable();
   };
+  window.AI_STACK_FILTER = false; // compat
+  window.toggleAiStackFilter = function () { window.setHomeGroup(window.HOME_GROUP === "ai" ? "all" : "ai"); };
 
   window.renderHomeTable = function () {
     var q = (el("home-filter").value || "").toLowerCase().trim();
-    var af = window.AI_STACK_FILTER, aset = aiStackSet();
     var rows = HOME.rows.filter(function (r) {
-      if (af && !aset[r.ticker]) return false;
+      if (!homeGroupPass(r)) return false;
       if (!q) return true;
       return (r.name + " " + r.ticker + " " + (r.sector || "")).toLowerCase().indexOf(q) >= 0;
     });
@@ -125,7 +152,7 @@
              c.label + arrow + "</th>";
     }).join("") + "</tr>";
 
-    var benchHtml = (af ? [] : (HOME.benchmarks || [])).map(function (r) {
+    var benchHtml = (window.HOME_GROUP !== "all" ? [] : (HOME.benchmarks || [])).map(function (r) {
       return "<tr class='hrow bench'>" + COLS.map(function (c) {
         return "<td style='text-align:" + c.align + "'>" + c.cell(r) + "</td>";
       }).join("") + "</tr>";
@@ -145,10 +172,10 @@
 
   window.openCompany = function (ticker) {
     switchTopBar("company");
-    if (DATA[ticker] || (window.EQ_OV && window.EQ_OV[ticker])) { el("company-sel").value = ticker; selectCompany(ticker); }
+    if (DATA[ticker] || (window.EQ_OV && window.EQ_OV[ticker])) { selectCompany(ticker); }
     else { state.ticker = ticker; renderHeader(); el("view-container").innerHTML =
-      '<div class="empty-view"><p>Deep-dive de <strong>' + ticker + '</strong> ainda não gerado.</p>' +
-      '<p class="hint">Rode <code>site/build/build.py ' + ticker + '</code> (precisa de <code>wiki/' + ticker + '.md</code>).</p></div>'; }
+      '<div class="empty-view"><p>Deep-dive de <strong>' + ticker + '</strong> not yet generated.</p>' +
+      '<p class="hint">Run <code>site/build/build.py ' + ticker + '</code> (requires <code>wiki/' + ticker + '.md</code>).</p></div>'; }
   };
 
   /* ---------- Company deep-dive ---------- */
@@ -163,15 +190,26 @@
     Object.keys(window.EQ_OV || {}).forEach(function (t) { set[t] = 1; });  // empresas sem wiki (só dados ricos)
     return Object.keys(set).sort(function (a, b) { return nameFor(a).localeCompare(nameFor(b)); });
   }
-  function populateCompanySelect() {
-    var sel = el("company-sel"); sel.innerHTML = "";
-    companyList().forEach(function (t) {
-      var o = document.createElement("option");
-      o.value = t;
-      o.textContent = nameFor(t) + " (" + t + ")";
-      sel.appendChild(o);
+  function renderCompanyList(filter) {
+    var box = el("company-list"); if (!box) return;
+    var q = (filter || "").trim().toLowerCase();
+    var items = companyList().filter(function (t) {
+      if (!q) return true;
+      return t.toLowerCase().indexOf(q) >= 0 || nameFor(t).toLowerCase().indexOf(q) >= 0;
     });
+    box.innerHTML = items.map(function (t) {
+      var active = t === state.ticker ? " active" : "";
+      return '<button class="company-item' + active + '" onclick="selectCompany(\'' + t + '\')" title="' + nameFor(t).replace(/"/g, "&quot;") + '">' +
+        '<span class="ci-ticker">' + t + '</span><span class="ci-name">' + nameFor(t) + '</span></button>';
+    }).join("") || '<div class="company-empty">No match</div>';
+    var act = box.querySelector(".company-item.active");
+    if (act && !q && act.scrollIntoView) act.scrollIntoView({ block: "nearest" });
   }
+  function displayName(t) { return (NAME_OVERRIDE[t] || shortName(nameFor(t))) + " (" + t + ")"; }
+  function setSearchToCurrent() { var s = el("company-search"); if (s && state.ticker) s.value = displayName(state.ticker); }
+  window.openCompanyList = function () { var b = el("company-list"); if (b) { renderCompanyList(""); b.classList.add("open"); } };
+  window.closeCompanyList = function () { var b = el("company-list"); if (b) b.classList.remove("open"); setSearchToCurrent(); };
+  window.filterCompanies = function (q) { var b = el("company-list"); if (b) b.classList.add("open"); renderCompanyList(q); };
   // Preco/mkt cap LIVE do Home (atualizado no EOD) — usado pelas deep-dives p/ nao mostrar valor congelado no build
   window.liveMkt = function (t) {
     var r = (HOME.rows || []).filter(function (x) { return x.ticker === t; })[0];
@@ -193,13 +231,18 @@
       '<button class="pdf-fab" onclick="window.print()" title="Download this page as PDF"><img src="assets/pdf-icon.svg" alt="PDF"></button>' +
       '<h2 class="ch-name">' + name + '<span class="ch-ticker">' + state.ticker + "</span> " + badge + "</h2>" +
       '<div class="ch-sub">' + sub.map(function (s) { return "<span>" + s + "</span>"; }).join("") + "</div>";
-    var mb = [];
-    if (m.ultima_atualizacao) mb.push("Wiki: " + m.ultima_atualizacao);
-    if (rec && rec.built_at) mb.push("Build: " + rec.built_at);
-    el("company-meta").innerHTML = mb.join("<br>");
+    var ic = window.EQ_IC && window.EQ_IC[state.ticker];
+    var upd = (ic && (ic.built_at || ic.as_of)) || (rec && rec.built_at) || m.ultima_atualizacao;
+    el("company-meta").innerHTML = upd ? "Last updated: " + fmtUpdated(upd) : "";
     el("company-source").innerHTML = rec ? "<code>" + (rec.source || "") + "</code>" : "—";
   }
   function fmtPctPlain(v) { return (v > 0 ? "+" : "") + v.toFixed(1) + "%"; }
+  var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  function fmtUpdated(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s));
+    if (m) return MONTHS[+m[2] - 1] + " " + (+m[3]) + ", " + m[1];
+    return s; // já formatada (ex.: "Jun 2026")
+  }
 
   function renderView() {
     var rec = DATA[state.ticker];
@@ -270,7 +313,7 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   window.switchView = function (v) { state.view = v; renderView(); };
-  window.selectCompany = function (t) { state.ticker = t; state.view = "ov"; renderHeader(); renderView(); };
+  window.selectCompany = function (t) { state.ticker = t; state.view = "ov"; window.closeCompanyList(); renderHeader(); renderView(); };
 
   /* ---------- top-bar ---------- */
   window.switchTopBar = function (which) {
@@ -279,14 +322,20 @@
     var ind = el("industries-app-body"); if (ind) ind.style.display = which === "industries" ? "" : "none";
     var cab = el("calendar-app-body"); if (cab) cab.style.display = which === "calendar" ? "" : "none";
     var asb = el("aistack-app-body"); if (asb) asb.style.display = which === "aistack" ? "" : "none";
+    var rsb = el("returns-app-body"); if (rsb) rsb.style.display = which === "returns" ? "" : "none";
+    var chb = el("charts-app-body"); if (chb) chb.style.display = which === "charts" ? "" : "none";
     el("tb-home").classList.toggle("active", which === "home");
     el("tb-company").classList.toggle("active", which === "company");
     var tbi = el("tb-industries"); if (tbi) tbi.classList.toggle("active", which === "industries");
     var tbc = el("tb-calendar"); if (tbc) tbc.classList.toggle("active", which === "calendar");
     var tba = el("tb-aistack"); if (tba) tba.classList.toggle("active", which === "aistack");
+    var tbr = el("tb-returns"); if (tbr) tbr.classList.toggle("active", which === "returns");
+    var tbch = el("tb-charts"); if (tbch) tbch.classList.toggle("active", which === "charts");
     if (which === "industries" && !window._indInit) { window._indInit = 1; selectIndustry("advertising"); }
     if (which === "calendar" && window.renderCalendar) window.renderCalendar();
     if (which === "aistack" && window.renderAIStack) window.renderAIStack();
+    if (which === "returns" && window.renderReturns) window.renderReturns();
+    if (which === "charts" && window.renderCharts) window.renderCharts();
   };
 
   /* ---------- Calendar tab (todas as datas de earnings, Bloomberg oficial) ---------- */
@@ -390,9 +439,16 @@
     el("home-asof").textContent = HOME.as_of ? "market data as of " + HOME.as_of : "";
     window.renderUpdates();
     if (window.renderReportButtons) window.renderReportButtons();
-    populateCompanySelect();
     var first = companyList()[0];
-    if (first) { state.ticker = first; el("company-sel").value = first; }
+    if (first) { state.ticker = first; }
+    renderCompanyList("");
+    setSearchToCurrent();
+    document.addEventListener("mousedown", function (e) {
+      var s = el("company-search"), b = el("company-list");
+      if (!s || !b || !b.classList.contains("open")) return;
+      if (e.target === s || b.contains(e.target)) return;
+      window.closeCompanyList();
+    });
     renderHomeTable();
     if (first) { renderHeader(); renderView(); }
     switchTopBar("home");
