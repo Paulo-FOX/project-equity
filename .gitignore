@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+
+# NUNCA publicar: chave FMP do preço live (gerada por market-data/gen_live_config.py).
+# O site público (GitHub Pages) fica sem o arquivo -> tabela 100% baked, zero regressão.
+data/live_config.js

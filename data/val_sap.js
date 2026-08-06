@@ -1,19 +1,2 @@
 window.EQ_VAL = window.EQ_VAL || {};
-window.EQ_VAL["SAP"] = {
-  "ticker": "SAP",
-  "name": "SAP SE",
-  "latest_fy": "2025",
-  "pe": {
-    "forward": null,
-    "trailing": {
-      "series": [["2022-12-31", 23.0], ["2023-12-31", 31.6], ["2024-12-31", 42.9], ["2025-12-31", 37.2], ["2026-06-15", 25.7]],
-      "first_year": "2022", "last_date": "2026-06-15", "n": 5, "live": 25.7
-    }
-  },
-  "rows": [
-    {"metric": "Revenue (total)", "cagr10": 5.8, "cagr5": 6.2, "yoy": 8.0, "cons1": 9.0, "cons2": 9.0, "ours1": 9.0, "ours2": 8.0, "rationale": "FY25 +11% cc; cloud drives, on-prem declines. Growth depends on the current cloud backlog re-accelerating."},
-    {"metric": "Cloud revenue", "cagr10": null, "cagr5": 22.0, "yoy": 23.0, "cons1": 22.0, "cons2": 20.0, "ours1": 22.0, "ours2": 19.0, "rationale": "+26% cc FY25; Cloud ERP Suite +32% cc. The engine — and the focus of the debate (current backlog decelerating)."},
-    {"metric": "Non-IFRS EPS (est)", "cagr10": null, "cagr5": null, "yoy": 28.0, "cons1": 20.0, "cons2": 17.3, "ours1": 20.0, "ours2": 17.0, "rationale": "Margin lever (op profit non-IFRS +31% cc vs revenue +11%). Non-IFRS EPS ~€6.4 (est) FY25."}
-  ],
-  "built_at": "2026-06-16"
-};
+window.EQ_VAL["SAP"] = {"ticker": "SAP", "name": "SAP SE", "latest_fy": "2025", "pe": {"forward": {"series": [["2026-01-16", 25.7], ["2026-01-23", 25.0], ["2026-01-30", 21.4], ["2026-02-06", 21.9], ["2026-02-13", 21.8], ["2026-02-20", 21.8], ["2026-02-27", 21.6], ["2026-03-06", 22.1], ["2026-03-13", 21.1], ["2026-03-20", 18.9], ["2026-03-27", 17.8], ["2026-04-03", 18.6], ["2026-04-10", 17.4], ["2026-04-17", 20.4], ["2026-04-24", 19.8], ["2026-05-01", 19.3], ["2026-05-08", 19.6], ["2026-05-15", 18.5], ["2026-05-22", 19.2], ["2026-05-29", 19.7], ["2026-06-05", 20.3], ["2026-06-12", 18.0], ["2026-06-19", 17.2], ["2026-06-26", 17.2], ["2026-07-03", 18.0], ["2026-07-10", 17.4], ["2026-07-17", 17.6], ["2026-07-24", 17.8]], "live": 19.8, "first_year": "2026", "last_date": "2026-07-24", "n": 28}, "trailing": null}, "rows": [{"metric": "Revenue", "cagr10": null, "cagr5": null, "yoy": null, "cons1": null, "cons2": null, "ours1": 9, "ours2": 10, "rationale": "FY2026 guidance (6-K Jul-2026): cloud €25.8-26.2B (~+23-25% cc) on a €36.8B base with support declining ~-6% and licenses in run-off → total revenue ~+9% reported (FX-dependent; +11% cc-style). FY2027 similar or slightly better as the 2027 ECC deadline pulls conversions forward and the €77B backlog amortizes into revenue."}, {"metric": "EBIT (Op Income)", "cagr10": null, "cagr5": null, "yoy": null, "cons1": null, "cons2": null, "ours1": 12, "ours2": 13, "rationale": "Non-IFRS operating profit guided €11.8-12.2B FY2026 (vs FY2025 +28%; trimmed >€100M for Dremio/Prior Labs dilution). IFRS EBIT grows slower than FY2025's doubling (restructuring lapped) — low-teens on cloud scale + opex discipline."}, {"metric": "Net income", "cagr10": null, "cagr5": null, "yoy": null, "cons1": null, "cons2": null, "ours1": 13, "ours2": 13, "rationale": "IFRS net income €7.16B FY2025 (EDGAR). Low-teens growth assuming a stable ~29% effective tax rate and no restructuring repeat; finance-income volatility (Sapphire-type marks) is the swing factor either way."}, {"metric": "EPS (adj)", "cagr10": null, "cagr5": null, "yoy": null, "cons1": null, "cons2": null, "ours1": 14, "ours2": 14, "rationale": "EPS growth ≈ net income + ~1pt from the €10B two-year buyback (~2%/yr of the ~€200B market cap at the Jun-2026 snapshot)."}], "built_at": "2026-07-28"};

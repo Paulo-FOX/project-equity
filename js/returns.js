@@ -45,6 +45,7 @@
     var c = el("returns-container"); if (!c) return;
     var data = R(), yrs = WINYRS[st.win];
     var sp = rowVals((data.sp || {})[st.win], yrs);
+    var qqq = rowVals((data.qqq || {})[st.win], yrs);
     var rows = (data.rows || []).filter(function (r) { return passGroup(r) && passQ(r); })
       .map(function (r) { return { r: r, v: rowVals((r.win || {})[st.win], yrs) }; })
       .filter(function (x) { return x.v && x.v.total != null; });
@@ -69,31 +70,37 @@
 
     function arrow(k) { return st.sortKey === k ? (st.sortDir < 0 ? " ▾" : " ▴") : ""; }
     function th(k, label, cls) { return '<th class="' + (cls || "") + ' ret-sortable" onclick="retSort(\'' + k + '\')">' + label + arrow(k) + "</th>"; }
+    // larguras fixas (padrao da referencia): a tabela nao estica — cada coluna leva so o que precisa
+    var COLW = [150, 56, 116, 62, 84, 80, 80, 88];
+    var colgroup = "<colgroup>" + COLW.map(function (w) { return '<col style="width:' + w + 'px">'; }).join("") + "</colgroup>";
 
     var head =
       '<div class="ret-head"><h2>Return Breakdown</h2>' +
-      '<p>Total shareholder return over the window, split into three components that reconcile exactly: <b>Earnings</b> (net income growth), <b>Re-rating</b> (multiple change), and <b>Capital return</b> (dividends + net buybacks). Click a column to sort; click a row to open the company.</p></div>' +
+      '<p>Total shareholder return over the chosen window, split into three components that reconcile exactly: <b>net income growth</b>, <b>multiple re-rating</b>, and <b>capital return</b> (net buyback + dividend). Decomposition is absolute; the <b>S&P 500</b> and <b>Nasdaq-100 (QQQ)</b> rows are benchmarks. Click a row to open the company.</p></div>' +
       '<div class="ret-toolbar">' +
       '<div class="ret-segwrap">' + winBtns + '</div>' +
       '<div class="ret-segwrap">' + modeBtns + '</div>' +
       '<input type="text" id="ret-filter" class="ret-filterbox" placeholder="Filter by company, ticker, or sector…" oninput="retFilter(this.value)" value="' + (st.q || "") + '">' +
       "</div>" +
       '<div class="ret-chips">' + grpBtns + '</div>' +
-      '<div class="ret-coverage"><b>' + ncov + " of " + ntot + " with decomposition</b> · market data as of " + (data.as_of || "") +
-      " · " + (st.mode === "peryear" ? "annualized" : "full-period cumulative") + "</div>";
+      '<div class="ret-coverage"><span class="ret-covlabel">Coverage</span> <span class="ret-covbadge">' + ncov + " of " + ntot + " with data</span> · prices through " + (data.px_through || data.as_of || "") +
+      " · forward P/E = NTM; EPS implied = price ÷ fwd P/E · " + (st.mode === "peryear" ? "annualized" : "full-period cumulative") + "</div>";
 
     var ths =
-      "<thead><tr>" +
-      '<th class="ret-co">Company</th><th>Ticker</th><th class="ret-sec">Sector</th>' +
+      "<thead>" +
+      '<tr class="ret-suphdr"><th colspan="5"></th>' +
+      '<th colspan="3" class="ret-brk ret-brk-first ret-brk-super">Return Breakdown</th></tr>' +
+      "<tr>" +
+      '<th class="ret-co">Company</th><th class="ret-tkh">Ticker</th><th class="ret-sec">Sector</th>' +
       th("fwd", "Fwd P/E", "ret-num") +
       th("total", "Total Return", "ret-num ret-total") +
-      th("earn", "Earnings", "ret-num") +
-      th("rerate", "Re-rating", "ret-num") +
-      th("cap", "Div + Net Buybacks", "ret-num") +
+      th("earn", "Earnings", "ret-num ret-brk ret-brk-first") +
+      th("rerate", "Re-rating", "ret-num ret-brk") +
+      th("cap", "Dividends + Net Buybacks", "ret-num ret-brk") +
       "</tr></thead>";
 
-    function tr(r, v, bench) {
-      var cls = bench ? "ret-row ret-bench" : "ret-row";
+    function tr(r, v, bench, divCls) {
+      var cls = bench ? ("ret-row ret-bench" + (divCls ? " " + divCls : "")) : "ret-row";
       var click = bench ? "" : ' onclick="openCompany(\'' + r.ticker + '\')"';
       var fwd = (r.fwd_pe != null && !bench) ? r.fwd_pe.toFixed(1) + "x" : (bench ? (r.fwd_pe ? r.fwd_pe.toFixed(1) + "x" : "—") : "—");
       var aibadge = AISET[r.ticker] && !bench ? ' <span class="ret-ai">⚡</span>' : "";
@@ -103,19 +110,43 @@
         '<td class="ret-sec">' + (bench ? "Index" : (r.sector || "—")) + "</td>" +
         '<td class="ret-num ret-fwd">' + fwd + "</td>" +
         '<td class="ret-num ret-total">' + pct(v.total, true) + "</td>" +
-        '<td class="ret-num">' + (bench ? '<span class="ret-na">—</span>' : pct(v.earn)) + "</td>" +
-        '<td class="ret-num">' + (bench ? '<span class="ret-na">—</span>' : pct(v.rerate)) + "</td>" +
-        '<td class="ret-num">' + pct(v.cap) + "</td>" +
+        // indices tambem decompoem: fwd P/E do SPX/NDX (Bloomberg BEST_PE_RATIO) da o EPS forward implicito.
+        // Indice nao recompra acao -> a coluna "Dividends + Net Buybacks" e so dividendo.
+        '<td class="ret-num ret-brk ret-brk-first">' + pct(v.earn) + "</td>" +
+        '<td class="ret-num ret-brk">' + pct(v.rerate) + "</td>" +
+        '<td class="ret-num ret-brk">' + pct(v.cap) + "</td>" +
         "</tr>";
     }
 
+    // Ordenado por Total Return DESC, os benchmarks saem do topo e assumem seu RANK: a linha do S&P
+    // vira o divisor vermelho (acima = bateu o indice, abaixo = perdeu); o QQQ vira um divisor discreto.
+    // Em qualquer outra ordenacao eles voltam fixos no topo (comparar rank so faz sentido no ranking).
+    var byTotalDesc = (st.sortKey === "total" && st.sortDir < 0);
+    // fwd P/E do indice vive dentro da janela (e um NIVEL atual, igual em todas — pega da janela corrente)
+    var spFpe = ((data.sp || {})[st.win] || {}).fwd_pe, qqqFpe = ((data.qqq || {})[st.win] || {}).fwd_pe;
+    var spRow = sp ? tr({ ticker: "SPX", name: "S&P 500", fwd_pe: spFpe }, sp, true, byTotalDesc ? "ret-divider" : "") : "";
+    var qqqRow = qqq ? tr({ ticker: "QQQ", name: "Nasdaq-100 (QQQ)", fwd_pe: qqqFpe }, qqq, true, byTotalDesc ? "ret-divider2" : "") : "";
+    var coRows = rows.map(function (x) { return { html: tr(x.r, x.v, false), total: x.v.total }; });
     var body = "<tbody>";
-    if (sp) body += tr({ ticker: "SPX", name: "S&P 500", fwd_pe: null }, sp, true);
-    rows.forEach(function (x) { body += tr(x.r, x.v, false); });
+    if (byTotalDesc) {
+      // insere cada benchmark na posicao do seu retorno (o maior primeiro, p/ os indices nao se cruzarem)
+      var marks = [];
+      if (sp) marks.push({ html: spRow, total: sp.total });
+      if (qqq) marks.push({ html: qqqRow, total: qqq.total });
+      marks.sort(function (a, b) { return (b.total || -1e9) - (a.total || -1e9); });
+      var out = coRows.slice(), ins;
+      marks.forEach(function (m) {
+        for (ins = 0; ins < out.length; ins++) if (out[ins].total == null || out[ins].total < m.total) break;
+        out.splice(ins, 0, m);
+      });
+      body += out.map(function (x) { return x.html; }).join("");
+    } else {
+      body += spRow + qqqRow + coRows.map(function (x) { return x.html; }).join("");
+    }
     body += "</tbody>";
 
     c.innerHTML = head +
-      '<div class="table-wrap ret-table-wrap"><table class="ret-table">' + ths + body + "</table></div>" +
+      '<div class="table-wrap ret-table-wrap"><table class="ret-table">' + colgroup + ths + body + "</table></div>" +
       '<div class="ret-foot">Total return = split-adjusted price (history) + dividends. <b>Re-rating</b> uses <b>forward P/E (Bloomberg BEST_PE_RATIO)</b> where the estimate history covers the window — so <b>Earnings = forward (NTM consensus, non-GAAP)</b> growth, same method as the reference. For windows older than the available forward history, it falls back to <b>trailing net income (SEC EDGAR)</b>. <b>Net buybacks</b> = diluted-share change, split-adjusted. Components reconcile to Total exactly via log attribution. A couple of names with short forward history &amp; no clean trailing show total return only.</div>';
   };
 

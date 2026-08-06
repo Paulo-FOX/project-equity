@@ -57,19 +57,29 @@
     { key: "sector", label: "Sector", grp: "", align: "left", cell: function (r) { return r.sector || "—"; } },
     { key: "mktcap", label: "Mkt Cap", grp: "MARKET DATA", align: "right", cell: function (r) { return fmtMktCap(r.mktcap); } },
     { key: "price", label: "Price", grp: "MARKET DATA", align: "right", cell: function (r) { return fmtPrice(r.price, r.is_index); } },
+    { key: "live_delta", label: "Live Δ", grp: "MARKET DATA", align: "right", cell: function (r) { return r.live_delta == null ? '<span class="muted">—</span>' : fmtPct(r.live_delta); } },
     { key: "d1", label: "1D", grp: "MARKET DATA", align: "right", cell: function (r) { return fmtPct(r.d1); } },
     { key: "d5", label: "5D", grp: "MARKET DATA", align: "right", cell: function (r) { return fmtPct(r.d5); } },
     { key: "d30", label: "30D", grp: "MARKET DATA", align: "right", cell: function (r) { return fmtPct(r.d30); } },
     { key: "ytd", label: "YTD", grp: "MARKET DATA", align: "right", cell: function (r) { return fmtPct(r.ytd); } },
     { key: "fwd_pe", label: "Fwd P/E", grp: "FUNDAMENTALS", align: "right", cell: function (r) { return fmtPE(r.fwd_pe); } },
-    { key: "fwd_pe_5y", label: "5Y Avg Fwd P/E", grp: "FUNDAMENTALS", align: "right", cell: function (r) { return fmtPE(r.fwd_pe_5y); } },
-    { key: "eps_gr_fy1", label: "EPS gr FY26E", grp: "FUNDAMENTALS", align: "right",
-      cell: function (r) { return '<span title="' + (r.fy1_label || "") + '">' + fmtPct(r.eps_gr_fy1) + "</span>"; } },
-    { key: "eps_gr_fy2", label: "EPS gr FY27E", grp: "FUNDAMENTALS", align: "right",
-      cell: function (r) { return '<span title="' + (r.fy2_label || "") + '">' + fmtPct(r.eps_gr_fy2) + "</span>"; } },
+    { key: "fwd_pe_5y", label: "5Y Avg", sub: "Fwd P/E", grp: "FUNDAMENTALS", align: "right", cell: function (r) { return fmtPE(r.fwd_pe_5y); } },
+    { key: "eps_cagr_2y", label: "EPS CAGR", sub: "(2Y)", grp: "FUNDAMENTALS", align: "right",
+      cell: function (r) { return '<span title="EPS CAGR ' + (r.eps_cagr_2y_label || "") + '">' + fmtPct(r.eps_cagr_2y) + "</span>"; } },
+    { key: "eps_cagr_2y_fwd", label: "EPS CAGR", sub: "(2Y)e", grp: "FUNDAMENTALS", align: "right",
+      cell: function (r) { return '<span title="EPS CAGR ' + (r.eps_cagr_2y_fwd_label || "") + '">' + fmtPct(r.eps_cagr_2y_fwd) + "</span>"; } },
     { key: "last_update", label: "Last update", grp: "FUNDAMENTALS", align: "right",
       cell: function (r) { return '<span class="c-update">' + fmtDate(r.last_update) + "</span>"; } },
   ];
+
+  // rótulos de ano dinâmicos nas colunas de EPS CAGR (ex.: "EPS CAGR (23-25)" / "(25-27)e"), do fund_labels da home
+  (function () {
+    var fl = HOME.fund_labels; if (!fl) return;
+    COLS.forEach(function (c) {
+      if (c.key === "eps_cagr_2y") c.sub = "(" + fl.trail + ")";
+      if (c.key === "eps_cagr_2y_fwd") c.sub = "(" + fl.fwd + ")";
+    });
+  })();
 
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function fmtDate(iso) {
@@ -134,6 +144,10 @@
       if (!q) return true;
       return (r.name + " " + r.ticker + " " + (r.sector || "")).toLowerCase().indexOf(q) >= 0;
     });
+    // overlay de preço LIVE (LiveQuotes, padrão da referência): não-mutante — sem feed, rows baked intactos
+    if (window.LiveQuotes && window.LiveQuotes.state.on) {
+      rows = rows.map(function (r) { return window.LiveQuotes.overlay(r.ticker, r); });
+    }
     rows = sortRows(rows);
 
     // grupo header (linha 1) + colunas (linha 2)
@@ -148,12 +162,15 @@
 
     var hh = "<tr>" + COLS.map(function (c) {
       var arrow = state.sortKey === c.key ? (state.sortDir < 0 ? " ▾" : " ▴") : "";
+      var sub = c.sub ? "<span class='th-sub'>" + c.sub + "</span>" : "";
       return "<th class='sortable' style='text-align:" + c.align + "' onclick=\"sortHome('" + c.key + "')\">" +
-             c.label + arrow + "</th>";
+             c.label + arrow + sub + "</th>";
     }).join("") + "</tr>";
 
     var benchHtml = (window.HOME_GROUP !== "all" ? [] : (HOME.benchmarks || [])).map(function (r) {
-      return "<tr class='hrow bench'>" + COLS.map(function (c) {
+      // S&P em vermelho (idx-divider, padrão da referência); demais índices em azul (bench)
+      var isSP = /^(SPX|S&P|GSPC)/i.test(r.ticker || "") || /S&P/i.test(r.name || "");
+      return "<tr class='hrow bench" + (isSP ? " bench-sp" : "") + "'>" + COLS.map(function (c) {
         return "<td style='text-align:" + c.align + "'>" + c.cell(r) + "</td>";
       }).join("") + "</tr>";
     }).join("");
@@ -182,12 +199,13 @@
   function nameFor(t) {
     if (DATA[t] && DATA[t].meta && DATA[t].meta.nome_empresa) return DATA[t].meta.nome_empresa;
     var hr = (HOME.rows || []).filter(function (r) { return r.ticker === t; })[0];
-    return (hr && hr.name) || (window.EQ_OV && EQ_OV[t] && EQ_OV[t].name) || t;
+    return (hr && hr.name) || (window.EQ_OV && EQ_OV[t] && EQ_OV[t].name) || (window.EQ_IC && EQ_IC[t] && EQ_IC[t].name) || t;
   }
   function companyList() {
     var set = {};
     Object.keys(DATA).forEach(function (t) { set[t] = 1; });
     Object.keys(window.EQ_OV || {}).forEach(function (t) { set[t] = 1; });  // empresas sem wiki (só dados ricos)
+    Object.keys(window.EQ_IC || {}).forEach(function (t) { set[t] = 1; });  // empresas só com Investment Case (sem ov/wiki)
     return Object.keys(set).sort(function (a, b) { return nameFor(a).localeCompare(nameFor(b)); });
   }
   function renderCompanyList(filter) {
@@ -226,7 +244,8 @@
     if (hrow && hrow.mktcap) sub.push("Mkt cap " + fmtMktCap(hrow.mktcap));
     if (hrow && hrow.price) sub.push("$" + fmtPrice(hrow.price) + "  " + (hrow.ytd != null ? "YTD " + fmtPctPlain(hrow.ytd) : ""));
     if (m.fiscal_year_end) sub.push("FY end: " + m.fiscal_year_end);
-    var badge = m.status_tese ? '<span class="ch-status">' + (STATUS_LABELS[m.status_tese] || m.status_tese) + "</span>" : "";
+    // privacidade: status de tese/posição não é exibido no site público (Paulo, 06-Ago-2026)
+    var badge = "";
     el("company-header").innerHTML =
       '<button class="pdf-fab" onclick="window.print()" title="Download this page as PDF"><img src="assets/pdf-icon.svg" alt="PDF"></button>' +
       '<h2 class="ch-name">' + name + '<span class="ch-ticker">' + state.ticker + "</span> " + badge + "</h2>" +
@@ -247,6 +266,9 @@
   function renderView() {
     var rec = DATA[state.ticker];
     var c = el("view-container");
+    // esconde o icone PDF do header na aba Earnings Review (ela tem o proprio botao "Save PDF" — evita redundancia)
+    var _fab = document.querySelector("#company-header .pdf-fab");
+    if (_fab) _fab.style.display = (state.view === "er") ? "none" : "";
     // Overview rico (EQ_OV) tem prioridade na aba 'ov'
     if (state.view === "ov" && window.EQ_OV && window.EQ_OV[state.ticker] && window.renderOverview) {
       c.innerHTML = window.renderOverview(state.ticker);
@@ -313,13 +335,20 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   window.switchView = function (v) { state.view = v; renderView(); };
-  window.selectCompany = function (t) { state.ticker = t; state.view = "ov"; window.closeCompanyList(); renderHeader(); renderView(); };
+  window.selectCompany = function (t) {
+    state.ticker = t;
+    // empresas só com IC (sem overview rico/wiki) abrem direto no Investment Case
+    var hasOv = (window.EQ_OV && EQ_OV[t]) || DATA[t];
+    state.view = (!hasOv && window.EQ_IC && EQ_IC[t]) ? "ic" : "ov";
+    window.closeCompanyList(); renderHeader(); renderView();
+  };
 
   /* ---------- top-bar ---------- */
   window.switchTopBar = function (which) {
     el("home-app-body").style.display = which === "home" ? "" : "none";
     el("company-app-body").style.display = which === "company" ? "" : "none";
     var ind = el("industries-app-body"); if (ind) ind.style.display = which === "industries" ? "" : "none";
+    var thb = el("themes-app-body"); if (thb) thb.style.display = which === "themes" ? "flex" : "none";
     var cab = el("calendar-app-body"); if (cab) cab.style.display = which === "calendar" ? "" : "none";
     var asb = el("aistack-app-body"); if (asb) asb.style.display = which === "aistack" ? "" : "none";
     var rsb = el("returns-app-body"); if (rsb) rsb.style.display = which === "returns" ? "" : "none";
@@ -327,11 +356,13 @@
     el("tb-home").classList.toggle("active", which === "home");
     el("tb-company").classList.toggle("active", which === "company");
     var tbi = el("tb-industries"); if (tbi) tbi.classList.toggle("active", which === "industries");
+    var tbth = el("tb-themes"); if (tbth) tbth.classList.toggle("active", which === "themes");
     var tbc = el("tb-calendar"); if (tbc) tbc.classList.toggle("active", which === "calendar");
     var tba = el("tb-aistack"); if (tba) tba.classList.toggle("active", which === "aistack");
     var tbr = el("tb-returns"); if (tbr) tbr.classList.toggle("active", which === "returns");
     var tbch = el("tb-charts"); if (tbch) tbch.classList.toggle("active", which === "charts");
     if (which === "industries" && !window._indInit) { window._indInit = 1; selectIndustry("advertising"); }
+    if (which === "themes" && window.renderThemes) window.renderThemes();
     if (which === "calendar" && window.renderCalendar) window.renderCalendar();
     if (which === "aistack" && window.renderAIStack) window.renderAIStack();
     if (which === "returns" && window.renderReturns) window.renderReturns();
@@ -400,7 +431,7 @@
     var c = el("home-updates"); if (!c) return;
     var ups = HOME.updates || [];
     if (!ups.length) { c.innerHTML = ""; return; }
-    var tagcls = { COVERAGE: "upd-cov", EARNINGS: "upd-ern" };
+    var tagcls = { COVERAGE: "upd-cov", EARNINGS: "upd-ern", INDUSTRY: "upd-ind" };
     var rows = ups.slice(0, updShown).map(function (u) {
       var st = u.status ? '<span class="upd-st upd-st-' + (u.status === "FINALIZED" ? "f" : "p") + '">' + u.status + "</span>" : "";
       return '<div class="upd-row"><span class="upd-tag ' + (tagcls[u.tag] || "") + '">' + u.tag + "</span>" + st +
@@ -436,7 +467,7 @@
 
   /* ---------- init ---------- */
   document.addEventListener("DOMContentLoaded", function () {
-    el("home-asof").textContent = HOME.as_of ? "market data as of " + HOME.as_of : "";
+    el("home-asof").innerHTML = (HOME.as_of ? "market data as of " + HOME.as_of : "") + '<span id="live-badge"></span>';
     window.renderUpdates();
     if (window.renderReportButtons) window.renderReportButtons();
     var first = companyList()[0];
@@ -450,7 +481,8 @@
       window.closeCompanyList();
     });
     renderHomeTable();
-    if (first) { renderHeader(); renderView(); }
+    try { if (first) { renderHeader(); renderView(); } }
+    catch (e) { if (window.console) console.error("initial view render failed:", e); }
     switchTopBar("home");
   });
 })();

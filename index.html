@@ -9,8 +9,13 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title>Project Equity — FOX</title>
 <link rel="stylesheet" href="./css/styles.css">
+<!-- Plotly local (IC v2) — vendorizado para funcionar offline/file:// -->
+<script src="./js/vendor/plotly-2.35.2.min.js" charset="utf-8"></script>
 <!-- Dados (gerados por market-data/build_home.py e site/build/build.py) -->
 <script src="./data/home.js"></script>
+<!-- Preço LIVE na Home (padrão da referência): chave FMP local + overlay. Sem chave => 100% baked -->
+<script src="./data/live_config.js"></script>
+<script src="./js/live-quotes.js"></script>
 <script src="./data/calendar.js"></script>
 <script src="./data/reports.js"></script>
 <script src="./data/returns.js"></script>
@@ -31,27 +36,38 @@
 <script src="./data/ov_adbe.js"></script><script src="./data/ic_adbe.js"></script><script src="./data/val_adbe.js"></script><script src="./data/pa_adbe.js"></script><script src="./data/er_adbe.js"></script><script src="./data/insider_adbe.js"></script>
 <script src="./data/ov_amd.js"></script><script src="./data/ic_amd.js"></script><script src="./data/val_amd.js"></script><script src="./data/pa_amd.js"></script><script src="./data/er_amd.js"></script><script src="./data/insider_amd.js"></script>
 <script src="./data/ov_amzn.js"></script><script src="./data/ic_amzn.js"></script><script src="./data/val_amzn.js"></script><script src="./data/pa_amzn.js"></script><script src="./data/er_amzn.js"></script><script src="./data/insider_amzn.js"></script>
+<script src="./data/ov_arm.js"></script><script src="./data/val_arm.js"></script><script src="./data/pa_arm.js"></script>
 <script src="./data/ov_asml.js"></script><script src="./data/ic_asml.js"></script><script src="./data/val_asml.js"></script><script src="./data/pa_asml.js"></script><script src="./data/er_asml.js"></script><script src="./data/insider_asml.js"></script>
 <script src="./data/ov_avgo.js"></script><script src="./data/ic_avgo.js"></script><script src="./data/val_avgo.js"></script><script src="./data/pa_avgo.js"></script><script src="./data/er_avgo.js"></script><script src="./data/insider_avgo.js"></script>
 <script src="./data/ov_bby.js"></script><script src="./data/ic_bby.js"></script><script src="./data/val_bby.js"></script><script src="./data/pa_bby.js"></script><script src="./data/er_bby.js"></script><script src="./data/insider_bby.js"></script>
 <script src="./data/ov_bkng.js"></script><script src="./data/ic_bkng.js"></script><script src="./data/val_bkng.js"></script><script src="./data/pa_bkng.js"></script><script src="./data/er_bkng.js"></script><script src="./data/insider_bkng.js"></script>
+<script src="./data/ov_cdns.js"></script><script src="./data/ic_cdns.js"></script><script src="./data/val_cdns.js"></script><script src="./data/pa_cdns.js"></script><script src="./data/insider_cdns.js"></script>
 <script src="./data/ov_cost.js"></script><script src="./data/ic_cost.js"></script><script src="./data/val_cost.js"></script><script src="./data/pa_cost.js"></script><script src="./data/er_cost.js"></script><script src="./data/insider_cost.js"></script>
 <script src="./data/ov_crm.js"></script><script src="./data/ic_crm.js"></script><script src="./data/val_crm.js"></script><script src="./data/pa_crm.js"></script><script src="./data/er_crm.js"></script><script src="./data/insider_crm.js"></script>
 <script src="./data/ov_csco.js"></script><script src="./data/ic_csco.js"></script><script src="./data/val_csco.js"></script><script src="./data/pa_csco.js"></script><script src="./data/er_csco.js"></script><script src="./data/insider_csco.js"></script>
 <script src="./data/ov_dash.js"></script><script src="./data/ic_dash.js"></script><script src="./data/val_dash.js"></script><script src="./data/pa_dash.js"></script><script src="./data/er_dash.js"></script><script src="./data/insider_dash.js"></script>
+<script src="./data/ov_dis.js"></script><script src="./data/ic_dis.js"></script><script src="./data/val_dis.js"></script><script src="./data/pa_dis.js"></script><script src="./data/insider_dis.js"></script>
 <script src="./data/ov_expe.js"></script><script src="./data/ic_expe.js"></script><script src="./data/val_expe.js"></script><script src="./data/pa_expe.js"></script><script src="./data/er_expe.js"></script><script src="./data/insider_expe.js"></script>
-<script src="./data/ov_googl.js"></script><script src="./data/ic_googl.js"></script><script src="./data/val_googl.js"></script><script src="./data/pa_googl.js"></script><script src="./data/er_googl.js"></script><script src="./data/insider_googl.js"></script>
+<script src="./data/ov_googl.js"></script><script src="./data/ic_googl.js"></script><script src="./data/ic2_googl.js"></script><script src="./data/val_googl.js"></script><script src="./data/pa_googl.js"></script><script src="./data/er_googl.js"></script><script src="./data/insider_googl.js"></script>
 <script src="./data/ov_intc.js"></script><script src="./data/ic_intc.js"></script><script src="./data/val_intc.js"></script><script src="./data/pa_intc.js"></script><script src="./data/er_intc.js"></script><script src="./data/insider_intc.js"></script>
+<script src="./data/ov_klac.js"></script><script src="./data/val_klac.js"></script><script src="./data/pa_klac.js"></script>
 <script src="./data/ov_kr.js"></script><script src="./data/ic_kr.js"></script><script src="./data/val_kr.js"></script><script src="./data/pa_kr.js"></script><script src="./data/er_kr.js"></script><script src="./data/insider_kr.js"></script>
 <script src="./data/ov_lulu.js"></script><script src="./data/ic_lulu.js"></script><script src="./data/val_lulu.js"></script><script src="./data/pa_lulu.js"></script><script src="./data/er_lulu.js"></script><script src="./data/insider_lulu.js"></script>
 <script src="./data/ov_lyft.js"></script><script src="./data/ic_lyft.js"></script><script src="./data/val_lyft.js"></script><script src="./data/pa_lyft.js"></script><script src="./data/er_lyft.js"></script><script src="./data/insider_lyft.js"></script>
+<script src="./data/ov_ma.js"></script><script src="./data/ic_ma.js"></script><script src="./data/val_ma.js"></script><script src="./data/pa_ma.js"></script><script src="./data/insider_ma.js"></script>
+<script src="./data/ov_mco.js"></script><script src="./data/ic_mco.js"></script><script src="./data/val_mco.js"></script><script src="./data/pa_mco.js"></script><script src="./data/insider_mco.js"></script>
 <script src="./data/ov_meli.js"></script><script src="./data/ic_meli.js"></script><script src="./data/val_meli.js"></script><script src="./data/pa_meli.js"></script><script src="./data/er_meli.js"></script><script src="./data/insider_meli.js"></script>
 <script src="./data/ov_meta.js"></script><script src="./data/ic_meta.js"></script><script src="./data/val_meta.js"></script><script src="./data/pa_meta.js"></script><script src="./data/er_meta.js"></script><script src="./data/insider_meta.js"></script>
 <script src="./data/ov_msft.js"></script><script src="./data/ic_msft.js"></script><script src="./data/val_msft.js"></script><script src="./data/pa_msft.js"></script><script src="./data/er_msft.js"></script><script src="./data/insider_msft.js"></script>
 <script src="./data/ov_mu.js"></script><script src="./data/ic_mu.js"></script><script src="./data/val_mu.js"></script><script src="./data/pa_mu.js"></script><script src="./data/er_mu.js"></script><script src="./data/insider_mu.js"></script>
+<script src="./data/ov_skhynix.js"></script><script src="./data/ic_skhynix.js"></script><script src="./data/val_skhynix.js"></script><script src="./data/pa_skhynix.js"></script>
+<script src="./data/ov_samsung.js"></script><script src="./data/ic_samsung.js"></script><script src="./data/val_samsung.js"></script><script src="./data/pa_samsung.js"></script>
+<script src="./data/ov_ndaq.js"></script><script src="./data/ic_ndaq.js"></script><script src="./data/val_ndaq.js"></script><script src="./data/pa_ndaq.js"></script><script src="./data/insider_ndaq.js"></script>
 <script src="./data/ov_nflx.js"></script><script src="./data/ic_nflx.js"></script><script src="./data/val_nflx.js"></script><script src="./data/pa_nflx.js"></script><script src="./data/er_nflx.js"></script><script src="./data/insider_nflx.js"></script>
 <script src="./data/ov_nke.js"></script><script src="./data/ic_nke.js"></script><script src="./data/val_nke.js"></script><script src="./data/pa_nke.js"></script><script src="./data/er_nke.js"></script><script src="./data/insider_nke.js"></script>
 <script src="./data/ov_now.js"></script><script src="./data/ic_now.js"></script><script src="./data/val_now.js"></script><script src="./data/pa_now.js"></script><script src="./data/er_now.js"></script><script src="./data/insider_now.js"></script>
+<script src="./data/ov_crwv.js"></script><script src="./data/ic_crwv.js"></script><script src="./data/val_crwv.js"></script><script src="./data/pa_crwv.js"></script><script src="./data/insider_crwv.js"></script>
+<script src="./data/ov_nbis.js"></script><script src="./data/ic_nbis.js"></script><script src="./data/val_nbis.js"></script><script src="./data/pa_nbis.js"></script><script src="./data/er_nbis.js"></script><script src="./data/insider_nbis.js"></script>
 <script src="./data/ov_nvda.js"></script><script src="./data/ic_nvda.js"></script><script src="./data/val_nvda.js"></script><script src="./data/pa_nvda.js"></script><script src="./data/er_nvda.js"></script><script src="./data/insider_nvda.js"></script>
 <script src="./data/ov_onon.js"></script><script src="./data/ic_onon.js"></script><script src="./data/val_onon.js"></script><script src="./data/pa_onon.js"></script><script src="./data/er_onon.js"></script><script src="./data/insider_onon.js"></script>
 <script src="./data/ov_orcl.js"></script><script src="./data/ic_orcl.js"></script><script src="./data/val_orcl.js"></script><script src="./data/pa_orcl.js"></script><script src="./data/er_orcl.js"></script><script src="./data/insider_orcl.js"></script>
@@ -60,7 +76,10 @@
 <script src="./data/ov_shop.js"></script><script src="./data/ic_shop.js"></script><script src="./data/val_shop.js"></script><script src="./data/pa_shop.js"></script><script src="./data/er_shop.js"></script><script src="./data/insider_shop.js"></script>
 <script src="./data/ov_sndk.js"></script><script src="./data/ic_sndk.js"></script><script src="./data/val_sndk.js"></script><script src="./data/pa_sndk.js"></script><script src="./data/er_sndk.js"></script><script src="./data/insider_sndk.js"></script>
 <script src="./data/ov_snow.js"></script><script src="./data/ic_snow.js"></script><script src="./data/val_snow.js"></script><script src="./data/pa_snow.js"></script><script src="./data/er_snow.js"></script><script src="./data/insider_snow.js"></script>
+<script src="./data/ov_snps.js"></script><script src="./data/ic_snps.js"></script><script src="./data/val_snps.js"></script><script src="./data/pa_snps.js"></script><script src="./data/er_snps.js"></script><script src="./data/insider_snps.js"></script>
 <script src="./data/ov_spcx.js"></script><script src="./data/ic_spcx.js"></script><script src="./data/val_spcx.js"></script><script src="./data/pa_spcx.js"></script><script src="./data/er_spcx.js"></script><script src="./data/insider_spcx.js"></script>
+<script src="./data/ov_spgi.js"></script><script src="./data/ic_spgi.js"></script><script src="./data/val_spgi.js"></script><script src="./data/pa_spgi.js"></script><script src="./data/insider_spgi.js"></script>
+<script src="./data/ov_spot.js"></script><script src="./data/ic_spot.js"></script><script src="./data/val_spot.js"></script><script src="./data/pa_spot.js"></script>
 <script src="./data/ov_tgt.js"></script><script src="./data/ic_tgt.js"></script><script src="./data/val_tgt.js"></script><script src="./data/pa_tgt.js"></script><script src="./data/er_tgt.js"></script><script src="./data/insider_tgt.js"></script>
 <script src="./data/ov_tsla.js"></script><script src="./data/ic_tsla.js"></script><script src="./data/val_tsla.js"></script><script src="./data/pa_tsla.js"></script><script src="./data/er_tsla.js"></script><script src="./data/insider_tsla.js"></script>
 <script src="./data/ov_tsm.js"></script><script src="./data/ic_tsm.js"></script><script src="./data/val_tsm.js"></script><script src="./data/pa_tsm.js"></script><script src="./data/er_tsm.js"></script><script src="./data/insider_tsm.js"></script>
@@ -76,6 +95,10 @@
 <script src="./data/ind_travel.js"></script>
 <script src="./data/ind_entsw.js"></script>
 <script src="./data/ind_memory.js"></script>
+<script src="./data/ind_payments.js"></script>
+<script src="./data/ind_neoclouds.js"></script>
+<script src="./data/ind_semicap.js"></script>
+<script src="./data/ind_mktinfra.js"></script>
 <script src="./data/ind_ecommerce.js"></script>
 <script src="./data/ind_ai_llms.js"></script>
 <script src="./data/ind_chips.js"></script>
@@ -87,6 +110,7 @@
     <button class="top-bar-btn tb-home-icon active" id="tb-home" onclick="switchTopBar('home')" title="Home"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></button>
     <button class="top-bar-btn" id="tb-company" onclick="switchTopBar('company')">Company</button>
     <button class="top-bar-btn" id="tb-industries" onclick="switchTopBar('industries')">Industries</button>
+    <button class="top-bar-btn" id="tb-themes" onclick="switchTopBar('themes')">Themes</button>
     <button class="top-bar-btn" id="tb-calendar" onclick="switchTopBar('calendar')">Calendar</button>
     <button class="top-bar-btn" id="tb-aistack" onclick="switchTopBar('aistack')">AI Stack</button>
     <button class="top-bar-btn" id="tb-charts" onclick="switchTopBar('charts')">Charts</button>
@@ -173,6 +197,10 @@
       <button class="nav-btn" data-ind="entsw" onclick="selectIndustry('entsw')">Enterprise SW</button>
       <button class="nav-btn" data-ind="memory" onclick="selectIndustry('memory')">Semis — Memory</button>
       <button class="nav-btn" data-ind="chips" onclick="selectIndustry('chips')">Semis — Chips</button>
+      <button class="nav-btn" data-ind="semicap" onclick="selectIndustry('semicap')">Semicap — Equip &amp; EDA</button>
+      <button class="nav-btn" data-ind="payments" onclick="selectIndustry('payments')">Payments Networks</button>
+      <button class="nav-btn" data-ind="neoclouds" onclick="selectIndustry('neoclouds')">Neoclouds</button>
+      <button class="nav-btn" data-ind="mktinfra" onclick="selectIndustry('mktinfra')">Market Infra &amp; Data</button>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-label">Thematic Reports</div>
@@ -186,18 +214,23 @@
 
 <script src="./js/tooltip.js"></script>
 <script src="./js/overview.js"></script>
+<script src="./js/ic2-utils.js"></script>
+<script src="./js/ic2.js"></script>
 <script src="./js/ic.js"></script>
 <script src="./js/valuation.js"></script>
 <script src="./js/priceaction.js"></script>
 <script src="./js/er.js"></script>
 <script src="./js/insider.js"></script>
 <script src="./js/industries.js"></script>
+<script src="./data/themes_data.js"></script>
+<script src="./js/themes.js"></script>
 <script src="./js/reports.js"></script>
 <script src="./data/ai_stack.js"></script>
 <script src="./js/ai_stack.js"></script>
 <script src="./js/app.js"></script>
 <script src="./js/returns.js"></script>
 <script src="./js/charts.js"></script>
+<div class="app-body" id="themes-app-body" style="display:none"></div>
 <div class="app-body" id="returns-app-body" style="display:none">
   <div class="main-content"><div id="returns-container"></div></div>
 </div>

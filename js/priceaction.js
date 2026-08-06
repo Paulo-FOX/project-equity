@@ -26,7 +26,7 @@
       '<div class="val-metric-toggle" id="pa-bench"><button class="pa-bench-btn active" onclick="paSetBench(\'spx\')">vs S&amp;P 500</button>' +
       '<button class="pa-bench-btn" onclick="paSetBench(\'ndx\')">vs Nasdaq</button></div>' +
       '<div class="val-metric-toggle"><button class="pa-mode-btn active" onclick="paSetMode(\'indexed\')">Indexed</button>' +
-      '<button class="pa-mode-btn" onclick="paSetMode(\'price\')">Price ($)</button></div></div>';
+      '<button class="pa-mode-btn" onclick="paSetMode(\'price\')">Price (' + (d.cur || "$") + ")</button></div></div>";
     var retLabel = '<div class="pa-retlabel" id="pa-retlabel"></div>';
     var chart = '<div class="chart-box pa-chart-box"><div id="pa-chart"></div></div>';
 
@@ -57,8 +57,9 @@
     box.innerHTML = d.eras.map(function (e) {
       var pos = e.co_ret != null && e.co_ret >= 0;
       var vs = e[B.retk];
+      var U = d.rev_unit || "$B", upre = U.charAt(0), usuf = U.slice(1);
       var rev = (e.rev0 != null && e.rev1 != null)
-        ? '<div class="era-rev">Receita <b>$' + e.rev0 + "B → $" + e.rev1 + "B</b> <span class='" + (e.rev_growth >= 0 ? "pos" : "neg") + "'>" + pctSign(e.rev_growth) + "</span></div>"
+        ? '<div class="era-rev">Revenue <b>' + upre + e.rev0 + usuf + " → " + upre + e.rev1 + usuf + "</b> <span class='" + (e.rev_growth >= 0 ? "pos" : "neg") + "'>" + pctSign(e.rev_growth) + "</span></div>"
         : "";
       return '<div class="era-card" style="border-left-color:' + (pos ? "#16a34a" : "#dc2626") + '">' +
         '<div class="era-period">' + e.start.slice(0, 7) + " → " + e.end.slice(0, 7) +
@@ -134,7 +135,7 @@
     for (var k = 0; k <= 4; k++) {
       var gv = min + range * k / 4, gy = Y(gv);
       grid += '<line x1="' + pad.l + '" x2="' + (w - pad.r) + '" y1="' + gy.toFixed(1) + '" y2="' + gy.toFixed(1) + '" stroke="#f1f3f5"/>' +
-        '<text x="' + (pad.l - 6) + '" y="' + (gy + 3).toFixed(1) + '" text-anchor="end" font-size="9" fill="#94a3b8">' + (indexed ? (gv >= 1000 ? (gv / 1000).toFixed(0) + "k" : Math.round(gv)) : "$" + Math.round(gv)) + "</text>";
+        '<text x="' + (pad.l - 6) + '" y="' + (gy + 3).toFixed(1) + '" text-anchor="end" font-size="9" fill="#94a3b8">' + (indexed ? (gv >= 1000 ? (gv / 1000).toFixed(0) + "k" : Math.round(gv)) : (d.cur || "$") + Math.round(gv >= 10000 ? gv / 1000 : gv) + (gv >= 10000 ? "k" : "")) + "</text>";
     }
     var nvPts = vis.map(function (p, i) { return X(i).toFixed(1) + "," + Y(nv[i]).toFixed(1); }).join(" ");
     var spLine = indexed ? '<polyline fill="none" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="5 4" points="' +
@@ -155,10 +156,10 @@
 
     box.innerHTML = '<svg id="pa-svg" viewBox="0 0 ' + w + " " + h + '" width="100%" style="cursor:crosshair">' +
       bands + grid + spLine + nvLine + xl + legend + endMark + guide + "</svg>";
-    wireHover(document.getElementById("pa-svg"), vis, nv, sv, indexed, w, pad, iw, X, Y, d.ticker, bname);
+    wireHover(document.getElementById("pa-svg"), vis, nv, sv, indexed, w, pad, iw, X, Y, d.ticker, bname, d.cur || "$");
   }
 
-  function wireHover(svg, vis, nv, sv, indexed, w, pad, iw, X, Y, tk, bname) {
+  function wireHover(svg, vis, nv, sv, indexed, w, pad, iw, X, Y, tk, bname, pcur) {
     if (!svg) return;
     var guide = svg.querySelector(".phg"), dot = svg.querySelector(".phd"), box = svg.parentNode;
     var tip = box.querySelector(".chart-tip"); if (!tip) { tip = document.createElement("div"); tip.className = "chart-tip"; box.appendChild(tip); }
@@ -171,7 +172,7 @@
       guide.setAttribute("x1", gx); guide.setAttribute("x2", gx); guide.setAttribute("visibility", "visible");
       dot.setAttribute("cx", gx); dot.setAttribute("cy", gy); dot.setAttribute("visibility", "visible");
       var v = indexed ? "<b>" + tk + " " + Math.round(nv[i]) + "</b><span>" + bname + " " + Math.round(sv[i]) + " · " + fmtDate(vis[i][0]) + "</span>"
-        : "<b>$" + vis[i][1].toFixed(2) + "</b><span>" + fmtDate(vis[i][0]) + "</span>";
+        : "<b>" + pcur + (vis[i][1] >= 1000 ? Math.round(vis[i][1]).toLocaleString("en-US") : vis[i][1].toFixed(2)) + "</b><span>" + fmtDate(vis[i][0]) + "</span>";
       tip.innerHTML = v; tip.style.display = "block";
       var pr = box.getBoundingClientRect();
       var left = e.clientX - pr.left + 14; if (left > pr.width - 120) left = e.clientX - pr.left - 120;

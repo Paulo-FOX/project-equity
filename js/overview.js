@@ -135,9 +135,8 @@
     var evv = (_lv && m.ev != null && m.mktcap) ? (_lv.mktcap + (m.ev - m.mktcap)) : m.ev;
     var asofv = _lv ? _lv.asof : m.asof;
 
-    // Banner
-    var badge = d.rating ? '<span class="ov-badge ow">' + d.rating + '</span>'
-      : (d.status_label ? '<span class="ov-badge st">' + d.status_label + '</span>' : "");
+    // Banner — privacidade: rating/status de posição não é exibido no site público (Paulo, 06-Ago-2026)
+    var badge = "";
     var banner =
       '<div class="ov-banner">' +
         '<div class="ovb-top"><h2>' + d.name + ' (' + ticker + ') — Company Overview</h2>' + badge + '</div>' +
