@@ -1,4 +1,4 @@
-/* Project Equity — aba Earnings Review (super deep-dive trimestral + tese + trade idea). */
+﻿/* Project Equity — aba Earnings Review (super deep-dive trimestral + tese + trade idea). */
 (function () {
   "use strict";
   var ER = window.EQ_ER || {};
@@ -92,7 +92,7 @@
     if (!bvals.length) return "";
     var guide = opts.guide, line = opts.line, fmtBar = opts.fmtBar || function (v) { return v; };
     var LC = opts.lineColor || "#dc2626";
-    var h = 280, w = 1000, pad = { l: 50, r: line ? 40 : 16, t: 16, b: 30 }, iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
+    var h = opts.h || 280, w = 1000, pad = { l: 50, r: line ? 40 : 16, t: 16, b: 30 }, iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
     var n = labels.length, slots = n + (guide ? 1 : 0), bw = iw / slots;
     var glo = guide ? Math.min(guide.low, guide.high) : 0, ghi = guide ? Math.max(guide.low, guide.high) : 0;
     var bmax = Math.max.apply(null, bvals); if (guide) bmax = Math.max(bmax, ghi); bmax *= 1.1;
@@ -148,13 +148,15 @@
     var fm = fmtMoney(q), fe = fmtEps(q), U = q.cur + q.unit;
     var revG = gmap.rev ? { label: per, low: gmap.rev.low, high: gmap.rev.high } : null;
     var oiG = gmap.oi ? { label: per, low: gmap.oi.low, high: gmap.oi.high } : null;
-    var cRev = qChart(q.labels, q.rev, { barName: "Revenue", lineName: "YoY %", line: yoyArr(q.rev), fmtBar: fm, guide: revG, guideName: (per || "") + " guide" });
-    var cOi = qChart(q.labels, q.op_inc, { barName: "Op. income", lineName: "YoY %", line: yoyArr(q.op_inc), fmtBar: fm, guide: oiG, guideName: (per || "") + " guide" });
-    var cNi = qChart(q.labels, q.ni, { barName: "Net income", lineName: "YoY %", line: yoyArr(q.ni), fmtBar: fm });
-    var cEps = has(q.eps, 8) ? qChart(q.labels, q.eps, { barName: "EPS", lineName: "YoY %", line: yoyArr(q.eps), fmtBar: fe }) : "";
+    var H = 340;   // gráficos grandes (padrão da referência)
+    var cRev = qChart(q.labels, q.rev, { h: H, barName: "Revenue", lineName: "YoY %", line: yoyArr(q.rev), fmtBar: fm, guide: revG, guideName: (per || "") + " guide" });
+    var cOi = qChart(q.labels, q.op_inc, { h: H, barName: "Op. income", lineName: "YoY %", line: yoyArr(q.op_inc), fmtBar: fm, guide: oiG, guideName: (per || "") + " guide" });
+    var cNi = qChart(q.labels, q.ni, { h: H, barName: "Net income", lineName: "YoY %", line: yoyArr(q.ni), fmtBar: fm });
+    var cEps = has(q.eps, 8) ? qChart(q.labels, q.eps, { h: H, barName: "EPS", lineName: "YoY %", line: yoyArr(q.eps), fmtBar: fe }) : "";
     return goldCard("Revenue (" + U + ") + YoY% — " + q.labels.length + " quarters" + (revG ? " · amber = " + per + " guide" : ""), cRev) +
-      '<div class="chart-row">' + goldCard("Operating income (" + U + ") + YoY%" + (oiG ? " · amber = " + per + " guide" : ""), cOi) + goldCard("Net income (" + U + ") + YoY%", cNi) + "</div>" +
-      (cEps ? goldCard("Diluted EPS (" + q.eps_cur + "/ADR) + YoY%", cEps) : "");
+      goldCard("Operating income (" + U + ") + YoY%" + (oiG ? " · amber = " + per + " guide" : ""), cOi) +
+      goldCard("Net income (" + U + ") + YoY%", cNi) +
+      (cEps ? goldCard("Diluted EPS (" + q.eps_cur + ") + YoY%", cEps) : "");
   }
   function goldSegCharts(q) {
     // segmento (ex. AWS: barras rev + linha de MARGEM do segmento) + advertising — padrão da referência
@@ -162,10 +164,10 @@
     var segLine = has(q.seg_margin) ? q.seg_margin : q.hpc_pct;
     var segLineName = q.seg_line_name || (has(q.seg_margin) ? q.seg_name + " op margin %" : q.seg_name + " % of revenue");
     if (has(q.hpc)) out += goldCard(q.seg_name + " (" + U + ") — revenue + " + segLineName,
-      qChart(q.labels, q.hpc, { barName: q.seg_name, lineName: segLineName, line: segLine, fmtBar: fm, lineColor: "#FF6B35" }));
+      qChart(q.labels, q.hpc, { h: 340, barName: q.seg_name, lineName: segLineName, line: segLine, fmtBar: fm, lineColor: "#FF6B35" }));
     if (has(q.adv)) out += goldCard((q.adv_name || "Advertising") + " (" + U + ") + YoY%",
-      qChart(q.labels, q.adv, { barName: q.adv_name || "Advertising", lineName: "YoY %", line: yoyArr(q.adv), fmtBar: fm }));
-    return out ? '<div class="chart-row">' + out + "</div>" : "";
+      qChart(q.labels, q.adv, { h: 340, barName: q.adv_name || "Advertising", lineName: "YoY %", line: yoyArr(q.adv), fmtBar: fm }));
+    return out;
   }
   function goldFinCharts(q) {
     var fm = fmtMoney(q), U = q.cur + q.unit;
@@ -173,21 +175,21 @@
       { name: "Gross margin %", color: "#1b3454", data: q.gm },
       { name: "Operating margin %", color: "#dc2626", data: q.opm },
       { name: "Net margin %", color: "#0d9488", data: q.npm }
-    ], function (v) { return Math.round(v) + "%"; }, 240);
+    ], function (v) { return Math.round(v) + "%"; }, 320);
     var hasSegHere = !q.seg_in_ops && has(q.hpc);
-    var cSeg = hasSegHere ? qChart(q.labels, q.hpc, { barName: q.seg_name, lineName: q.seg_name + " %", line: q.hpc_pct, fmtBar: fm }) : "";
-    var cFcf = has(q.fcf, 8) ? qChart(q.labels, q.fcf, { barName: "FCF", fmtBar: fm }) : "";
+    var cSeg = hasSegHere ? qChart(q.labels, q.hpc, { h: 340, barName: q.seg_name, lineName: q.seg_name + " %", line: q.hpc_pct, fmtBar: fm }) : "";
+    var cFcf = has(q.fcf, 8) ? qChart(q.labels, q.fcf, { h: 340, barName: "FCF", fmtBar: fm }) : "";
     var cCash = "";
     if (has(q.ocf, 6) && has(q.capex, 6)) {
       var pctRev = q.capex.map(function (v, i) { return (v != null && q.rev[i]) ? Math.round(v / q.rev[i] * 100) : null; });
       cCash = dualBarChart(q.labels, [
         { name: "Operating cash flow", color: "#1b3454", data: q.ocf },
         { name: "Capex", color: "#FF6B35", data: q.capex }
-      ], { line: pctRev, lineName: "Capex % of revenue", fmtBar: fm });
+      ], { h: 340, line: pctRev, lineName: "Capex % of revenue", fmtBar: fm });
     }
     return goldCard("Margins (%) — Gross / Operating / Net · " + q.labels.length + " quarters", cMgn) +
-      '<div class="chart-row">' + (cSeg ? goldCard(q.seg_name + " (" + U + ") + % of revenue", cSeg) : "") +
-      goldCard("Free cash flow (" + U + ")", cFcf) + "</div>" +
+      (cSeg ? goldCard(q.seg_name + " (" + U + ") + % of revenue", cSeg) : "") +
+      goldCard("Free cash flow (" + U + ")", cFcf) +
       goldCard("Operating cash flow vs. capex (" + U + ") + capex % of revenue — the FCF squeeze", cCash);
   }
   // duas séries de barras lado a lado + linha % no eixo direito (ex.: OCF vs capex)
@@ -197,7 +199,7 @@
     labels.forEach(function (l, i) { if (series.some(function (s) { return s.data[i] != null; })) idx.push(i); });
     if (idx.length < 4) return "";
     var labs = idx.map(function (i) { return labels[i]; });
-    var h = 280, w = 1000, pad = { l: 50, r: opts.line ? 40 : 16, t: 16, b: 30 }, iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
+    var h = opts.h || 280, w = 1000, pad = { l: 50, r: opts.line ? 40 : 16, t: 16, b: 30 }, iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
     var all = [];
     series.forEach(function (s) { idx.forEach(function (i) { if (s.data[i] != null) all.push(s.data[i]); }); });
     var mx = Math.max.apply(null, all) * 1.08, mn = Math.min(0, Math.min.apply(null, all)), r = (mx - mn) || 1;
@@ -240,7 +242,270 @@
       ';border-radius:6px;padding:10px 14px;margin:2px 0 14px;font-size:1.04em;line-height:1.55"><b>⚡ Key message:</b> ' + html + "</div>";
   }
 
-  function bar(label) { return '<div class="ic-sec-bar">' + label + "</div>"; }
+  function bar(label, id) { return '<div class="ic-sec-bar"' + (id ? ' id="' + id + '"' : "") + '>' + label + "</div>"; }
+
+  // ── DEEP HISTORY (estilo earnings-companion): primitivas novas ──────────────────────────
+  // barras EMPILHADAS (ex.: system + IBM) com rótulo do total
+  function stackChart(labels, series, opts) {
+    opts = opts || {};
+    var n = labels.length, h = opts.h || 300, w = 1000, pad = { l: 50, r: 16, t: 18, b: 30 }, iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
+    var totals = labels.map(function (_, i) { return series.reduce(function (a, s) { return a + (s.data[i] || 0); }, 0); });
+    var mx = Math.max.apply(null, totals) * 1.12 || 1, Y = function (v) { return pad.t + ih - v / mx * ih; };
+    var bw = iw / n, bars = "", xl = "", vl = "";
+    var labEvery = n <= 14 ? 1 : Math.ceil(n / 10);
+    for (var i = 0; i < n; i++) {
+      var acc = 0;
+      for (var s = 0; s < series.length; s++) {
+        var v = series[s].data[i];
+        if (!v) continue;
+        var y1 = Y(acc + v), hh = Y(acc) - Y(acc + v);
+        bars += '<rect class="sb-seg" x="' + (pad.l + i * bw + bw * 0.16).toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + (bw * 0.68).toFixed(1) + '" height="' + Math.max(hh, 0.4).toFixed(1) + '" fill="' + series[s].color + '" data-eqtip="' + labels[i] + " · " + series[s].name + ": " + (opts.fmt ? opts.fmt(v) : v) + '"/>';
+        acc += v;
+      }
+      if (acc && (i % labEvery === 0 || i === n - 1)) vl += '<text x="' + (pad.l + i * bw + bw / 2).toFixed(1) + '" y="' + (Y(acc) - 4).toFixed(1) + '" text-anchor="middle" font-size="8" font-weight="' + (i === n - 1 ? "700" : "500") + '" fill="' + (i === n - 1 ? "#0f2647" : "#64748b") + '">' + (Math.abs(acc) >= 100 ? Math.round(acc) : Math.round(acc * 10) / 10) + "</text>";
+      if (i % Math.ceil(n / 8) === 0) xl += '<text x="' + (pad.l + i * bw + bw / 2).toFixed(1) + '" y="' + (h - 10) + '" text-anchor="middle" font-size="8.5" fill="#94a3b8">' + labels[i] + "</text>";
+    }
+    var yl = "";
+    for (var k = 0; k <= 4; k++) { var gv = mx * k / 4; yl += '<text x="' + (pad.l - 6) + '" y="' + (Y(gv) + 3).toFixed(1) + '" text-anchor="end" font-size="9" fill="#94a3b8">' + (opts.fmt ? opts.fmt(gv) : Math.round(gv)) + "</text>"; }
+    var leg = '<div class="ml-legend">' + series.map(function (s) { return '<span class="ml-leg"><span class="ml-sw" style="background:' + s.color + '"></span>' + s.name + "</span>"; }).join("") + "</div>";
+    return '<svg viewBox="0 0 ' + w + " " + h + '" width="100%">' + yl + bars + vl + xl + "</svg>" + leg;
+  }
+  // guide (marca/banda âmbar) vs actual (ponto) — o gráfico "a empresa sandbagga?"
+  function rangeDotChart(labels, lo, hi, act, opts) {
+    opts = opts || {};
+    var n = labels.length, h = opts.h || 300, w = 1000, pad = { l: 50, r: 16, t: 18, b: 30 }, iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
+    var all = [];
+    [lo, hi, act].forEach(function (a) { a.forEach(function (v) { if (v != null) all.push(v); }); });
+    if (!all.length) return "";
+    var mn = Math.min.apply(null, all) * 0.92, mx = Math.max.apply(null, all) * 1.06, r = (mx - mn) || 1;
+    var Y = function (v) { return pad.t + ih - (v - mn) / r * ih; };
+    var bw = iw / n, body = "", xl = "";
+    for (var i = 0; i < n; i++) {
+      var cx = pad.l + i * bw + bw / 2;
+      if (lo[i] != null && hi[i] != null) {
+        var same = lo[i] === hi[i];
+        var yL = Y(lo[i]), yH = Y(hi[i]);
+        body += same
+          ? '<line x1="' + (cx - bw * 0.26).toFixed(1) + '" x2="' + (cx + bw * 0.26).toFixed(1) + '" y1="' + yL.toFixed(1) + '" y2="' + yL.toFixed(1) + '" stroke="#f59e0b" stroke-width="2.2" data-eqtip="' + labels[i] + ' · guide: ' + (opts.fmt ? opts.fmt(lo[i]) : lo[i]) + '"/>'
+          : '<rect x="' + (cx - bw * 0.2).toFixed(1) + '" y="' + yH.toFixed(1) + '" width="' + (bw * 0.4).toFixed(1) + '" height="' + Math.max(yL - yH, 1.5).toFixed(1) + '" fill="#f59e0b" opacity="0.55" rx="2" data-eqtip="' + labels[i] + ' · guide: ' + (opts.fmt ? opts.fmt(lo[i]) : lo[i]) + "–" + (opts.fmt ? opts.fmt(hi[i]) : hi[i]) + '"/>';
+      }
+      if (act[i] != null) {
+        var col = "#1b3454";
+        if (lo[i] != null) col = act[i] >= (hi[i] != null ? hi[i] : lo[i]) ? "#16a34a" : (act[i] < lo[i] ? "#dc2626" : "#1b3454");
+        body += '<circle class="ml-dot" cx="' + cx.toFixed(1) + '" cy="' + Y(act[i]).toFixed(1) + '" r="3.1" fill="' + col + '" stroke="#fff" stroke-width="0.8" data-eqtip="' + labels[i] + " · real: " + (opts.fmt ? opts.fmt(act[i]) : act[i]) + '"/>';
+      }
+      if (i % Math.ceil(n / 9) === 0) xl += '<text x="' + cx.toFixed(1) + '" y="' + (h - 10) + '" text-anchor="middle" font-size="8.5" fill="#94a3b8">' + labels[i] + "</text>";
+    }
+    var yl = "";
+    for (var k = 0; k <= 4; k++) { var gv = mn + r * k / 4; yl += '<text x="' + (pad.l - 6) + '" y="' + (Y(gv) + 3).toFixed(1) + '" text-anchor="end" font-size="9" fill="#94a3b8">' + (opts.fmt ? opts.fmt(gv) : Math.round(gv)) + "</text>"; }
+    var leg = '<div class="ml-legend"><span class="ml-leg"><span class="ml-sw" style="background:#f59e0b"></span>Guide (marca/banda do tri anterior)</span>' +
+      '<span class="ml-leg"><span class="ml-sw" style="background:#16a34a"></span>Real ≥ topo</span><span class="ml-leg"><span class="ml-sw" style="background:#1b3454"></span>dentro</span><span class="ml-leg"><span class="ml-sw" style="background:#dc2626"></span>abaixo</span></div>';
+    return '<svg viewBox="0 0 ' + w + " " + h + '" width="100%">' + yl + body + xl + "</svg>" + leg;
+  }
+  // mix 100% empilhado (%, séries somam ~100)
+  function shareChart(labels, series, opts) {
+    opts = opts || {};
+    var n = labels.length, h = opts.h || 280, w = 1000, pad = { l: 40, r: 16, t: 14, b: 30 }, iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
+    var bw = iw / n, body = "", xl = "";
+    for (var i = 0; i < n; i++) {
+      var sum = series.reduce(function (a, s) { return a + (s.data[i] || 0); }, 0) || 1;
+      var acc = 0;
+      for (var s = 0; s < series.length; s++) {
+        var v = series[s].data[i] || 0;
+        if (!v) continue;
+        var y0 = pad.t + ih * (1 - (acc + v) / sum), hh = ih * v / sum;
+        body += '<rect class="sb-seg" x="' + (pad.l + i * bw + bw * 0.12).toFixed(1) + '" y="' + y0.toFixed(1) + '" width="' + (bw * 0.76).toFixed(1) + '" height="' + Math.max(hh, 0.4).toFixed(1) + '" fill="' + series[s].color + '" data-eqtip="' + labels[i] + " · " + series[s].name + ": " + v + '%"/>';
+        acc += v;
+      }
+      if (i % Math.ceil(n / 8) === 0) xl += '<text x="' + (pad.l + i * bw + bw / 2).toFixed(1) + '" y="' + (h - 10) + '" text-anchor="middle" font-size="8.5" fill="#94a3b8">' + labels[i] + "</text>";
+    }
+    var yl = "";
+    [0, 25, 50, 75, 100].forEach(function (p) { yl += '<text x="' + (pad.l - 6) + '" y="' + (pad.t + ih * (1 - p / 100) + 3).toFixed(1) + '" text-anchor="end" font-size="9" fill="#94a3b8">' + p + "%</text>"; });
+    var leg = '<div class="ml-legend">' + series.map(function (s) { return '<span class="ml-leg"><span class="ml-sw" style="background:' + s.color + '"></span>' + s.name + "</span>"; }).join("") + "</div>";
+    return '<svg viewBox="0 0 ' + w + " " + h + '" width="100%">' + yl + body + xl + "</svg>" + leg;
+  }
+  function takeCard(title, take, svg) {
+    if (!svg) return "";
+    return '<div class="ic-card">' + (take ? '<div class="er-take">' + take + "</div>" : "") + '<div class="ic-card-title">' + title + "</div>" + svg + "</div>";
+  }
+  // seção Deep History completa (lê window.EQ_ER_HIST[ticker]; só renderiza se existir)
+  function deepHistory(ticker) {
+    var H = (window.EQ_ER_HIST || {})[ticker];
+    if (!H) return "";
+    var T = H.take || {};
+    var CUR = H.cur || "€";
+    var fB = function (v) { return CUR + (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10) + "B"; };
+    var out = bar("3b. Deep History — o ciclo completo, " + H.labels[0] + "→" + H.labels[H.labels.length - 1] + " (dados oficiais)", "er-hist");
+    if (H.netsys && H.svc) out += takeCard("Receita trimestral empilhada — System sales + Installed Base Management (" + CUR + "B)", T.stack,
+      stackChart(H.labels, [
+        { name: "System sales", color: "#1b3454", data: H.netsys },
+        { name: "Installed Base Management", color: "#f0b429", data: H.svc }
+      ], { fmt: fB, h: 320 }));
+    if (H.guide && H.guide.labels.length) {
+      out += takeCard("Guide vs. entregue — total net sales, tri a tri (âmbar = guide dado no tri anterior; 4Q26 = pendente)", T.guide,
+        rangeDotChart(H.guide.labels, H.guide.lo, H.guide.hi, H.guide.act, { fmt: fB, h: 320 }));
+      var gmPairs = H.guide.labels.map(function (_, i) { return H.guide.gm_guid[i] != null || H.guide.gm_act[i] != null; });
+      if (gmPairs.some(Boolean)) out += takeCard("Guide vs. entregue — gross margin (%)", null,
+        rangeDotChart(H.guide.labels, H.guide.gm_guid, H.guide.gm_guid, H.guide.gm_act, { fmt: function (v) { return Math.round(v * 10) / 10 + "%"; }, h: 260 }));
+    }
+    var MIXC = ["#dd6b20", "#2563eb", "#7c3aed", "#0d9488", "#94a3b8", "#1b3454", "#d6336c"];
+    var mk = function (obj) { return Object.keys(obj).map(function (k, i) { return { name: k, color: MIXC[i % MIXC.length], data: obj[k] }; }); };
+    if (H.tech) out += takeCard("Mix por TECNOLOGIA — % do net system sales (EUV = a tese)", T.mix, shareChart(H.labels, mk(H.tech), { h: 320 }));
+    if (H.enduse) out += takeCard("Mix por END-USE — Logic vs Memory (% do net system sales)", null, shareChart(H.labels, mk(H.enduse), { h: 280 }));
+    if (H.region) out += takeCard("Mix por REGIÃO (ship-to) — o ciclo da China visível", null, shareChart(H.labels, mk(H.region), { h: 320 }));
+    if (H.units) out += takeCard("Unidades vendidas por tipo (litografia)", T.units, stackChart(H.labels, mk(H.units), { fmt: function (v) { return Math.round(v) + "u"; }, h: 330 }));
+    (H.mix || []).forEach(function (mx) {   // blocos de mix GENÉRICOS por ticker: [{title, take, series:{nome:vals}}]
+      out += takeCard(mx.title, mx.take || null, shareChart(H.labels, mk(mx.series), { h: 300 }));
+    });
+    if (H.bookings && H.bookings.some(function (v) { return v != null; })) {
+      out += takeCard("Net bookings (€B) — a série oficial, até a ASML parar de divulgar (4T25)", T.bk,
+        stackChart(H.labels, [{ name: "Net bookings (oficial, FS Excel)", color: "#7c3aed", data: H.bookings }], { fmt: fB, h: 320 }));
+    }
+    if (H.cliab) out += takeCard("Contract liabilities (" + CUR + "B) — down payments: o proxy de bookings da era pós-disclosure", T.cash,
+      stackChart(H.labels, [{ name: "Contract liabilities (fim do tri)", color: "#0d9488", data: H.cliab }], { fmt: fB, h: 300 }));
+    var EXF = H.ext || H;
+    if (EXF.fcf && EXF.ni) out += takeCard("FCF vs Net income (" + CUR + "B) — " + EXF.labels[0] + "→" + EXF.labels[EXF.labels.length - 1] + " · leia o FCF no ano, não no tri", T.fcf2 || null,
+      dualBarChart(EXF.labels, [
+        { name: "Free cash flow", color: "#1b3454", data: EXF.fcf },
+        { name: "Net income", color: "#16a34a", data: EXF.ni }
+      ], { fmtBar: fB, h: 330 }));
+    if (H.bb || H.div) out += takeCard("Capital return por tri (" + CUR + "B) — buyback + dividendo", T.ret,
+      stackChart(H.labels, [
+        { name: "Buyback", color: "#1b3454", data: H.bb || [] },
+        { name: "Dividendo", color: "#f0b429", data: H.div || [] }
+      ], { fmt: fB, h: 300 }));
+    if (H.pe) out += takeCard("P/E trailing — fim de ano, " + H.pe.years[0] + "→hoje", T.pe,
+      lineChart(H.pe.years, [
+        { name: "P/E trailing (fim de ano)", color: "#1b3454", data: H.pe.trail },
+        { name: "P/E forward", color: "#dc2626", dashed: true, data: H.pe.fwd }
+      ], function (v) { return Math.round(v) + "x"; }, 300));
+    if (H.annual) {
+      var av = H.annual, bandNote = "banda 2030 do CMD: €" + av.target_lo + "–" + av.target_hi + "B · " + (av.note_2026 || "");
+      out += takeCard("Receita ANUAL vs o modelo 2030 (€B) — " + bandNote, T.annual,
+        stackChart(av.years, [{ name: "Total net sales (anual)", color: "#1b3454", data: av.vals }], { fmt: fB, h: 260 }));
+    }
+    out += '<div class="ic-src">' + H.src + " · gerado " + H.asof + " (build_er_hist.py)</div>";
+    return out;
+  }
+  // ── sparkline p/ dentro dos KPI cards (últimos 10 tri) ──
+  function sparkSvg(vals) {
+    var v = (vals || []).filter(function (x) { return x != null; });
+    if (v.length < 4) return "";
+    var last = v.slice(-10), n = last.length;
+    var mn = Math.min.apply(null, last), mx = Math.max.apply(null, last), r = (mx - mn) || 1;
+    var w = 110, h = 26;
+    var pts = last.map(function (x, i) { return (i / (n - 1) * w).toFixed(1) + "," + (h - 3 - (x - mn) / r * (h - 6)).toFixed(1); });
+    var col = last[n - 1] >= last[0] ? "#16a34a" : "#dc2626";
+    var lp = pts[n - 1].split(",");
+    return '<svg class="kpi-spark" viewBox="0 0 ' + w + " " + h + '" width="' + w + '" height="' + h + '"><polyline fill="none" stroke="' + col + '" stroke-width="1.6" points="' + pts.join(" ") + '"/><circle cx="' + lp[0] + '" cy="' + lp[1] + '" r="2.2" fill="' + col + '"/></svg>';
+  }
+  function sparkFor(label, q, H) {
+    var L = (label || "").toUpperCase();
+    var E = H && (H.ext || H);
+    var pick = function (a) { return (a && a.filter(function (x) { return x != null; }).length >= 4) ? a : null; };
+    if (/FCF|FREE CASH/.test(L)) return pick(q ? q.fcf : (E && E.fcf));
+    if (/GROSS/.test(L)) return pick(q ? q.gm : (E && E.gm));
+    if (/OP\.? ?MARGIN|OPERATING MARGIN/.test(L)) return pick(q && q.opm);
+    if (/EPS/.test(L)) return pick(q && q.eps);
+    if (/NET INCOME|NET CASH/.test(L)) return pick(q ? q.ni : (E && E.ni));
+    if (/REVENUE|NET SALES|^SALES|FY2?\d/.test(L)) return pick(q ? q.rev : (E && E.tot));
+    return null;
+  }
+  // ── heatmap de aceleração: 12 tri × métricas, célula colorida por YoY (divergente) ou nível de margem (Δ QoQ) ──
+  function heatCell(v, kind) {
+    if (v == null) return "<td class='num'>—</td>";
+    var bg = "", txt = "";
+    if (kind === "yoy") {
+      var a = Math.min(Math.abs(v) / 120, 1) * 0.5 + 0.06;
+      bg = v >= 0 ? "rgba(22,163,74," + a.toFixed(2) + ")" : "rgba(220,38,38," + a.toFixed(2) + ")";
+      txt = (v > 0 ? "+" : "") + Math.round(v);
+    } else {
+      txt = (Math.round(v * 10) / 10);
+      bg = "rgba(27,52,84,0.10)";
+    }
+    return "<td class='num' style='background:" + bg + "'>" + txt + "</td>";
+  }
+  function heatmapHtml(q, H) {
+    var labels, rows = [];
+    var add = function (name, vals, kind) { if (vals && vals.filter(function (x) { return x != null; }).length >= 6) rows.push({ n: name, v: vals, k: kind }); };
+    if (q) {
+      labels = q.labels;
+      add("Revenue YoY %", yoyArr(q.rev), "yoy");
+      add("Op income YoY %", yoyArr(q.op_inc), "yoy");
+      add("Net income YoY %", yoyArr(q.ni), "yoy");
+      add("EPS YoY %", yoyArr(q.eps), "yoy");
+      add("Gross margin %", q.gm, "lvl");
+      add("Op margin %", q.opm, "lvl");
+      add("FCF YoY %", yoyArr(q.fcf), "yoy");
+    } else if (H) {
+      var E = H.ext || H;
+      labels = E.labels;
+      add("Revenue YoY %", yoyArr(E.tot), "yoy");
+      add("Gross margin %", E.gm, "lvl");
+      add("Net income YoY %", yoyArr(E.ni), "yoy");
+      add("FCF YoY %", yoyArr(E.fcf), "yoy");
+    }
+    if (!rows.length) return "";
+    var N = Math.min(12, labels.length);
+    var sl = labels.slice(-N);
+    var head = "<th>Métrica</th>" + sl.map(function (l) { return "<th class='num'>" + l + "</th>"; }).join("");
+    var body = rows.map(function (r) {
+      return "<tr><td>" + r.n + "</td>" + r.v.slice(-N).map(function (v) { return heatCell(v, r.k); }).join("") + "</tr>";
+    }).join("");
+    return '<div class="ic-card er-heat"><div class="ic-card-title">⚡ Mapa de aceleração — últimos ' + N + " trimestres (verde = crescendo, intensidade = magnitude)</div>" +
+      '<div class="table-wrap"><table class="er-mtbl"><thead><tr>' + head + "</tr></thead><tbody>" + body + "</tbody></table></div></div>";
+  }
+  // ── sidebar fixa de decisão (telas largas) ──
+  function sideHtml(d, epx, emc, eev, fwdpe) {
+    var b = d.bar || {};
+    var out = "";
+    if (b.reaction) {
+      var r = b.reaction, v = r.pct;
+      var col = v == null ? "#64748b" : (v >= 0 ? "#1E7145" : "#B3261E");
+      out += '<div class="er-side-box"><div class="er-side-t">Reação (EOD)</div><div class="er-side-rx" style="color:' + col + '">' +
+        (v == null ? "⏳ pendente" : (v >= 0 ? "+" : "") + v.toFixed(1) + "%") + "</div>" +
+        (r.close ? '<div class="er-side-sub">' + r.close + (r.prev ? " vs " + r.prev : "") + "</div>" : "") + "</div>";
+    }
+    if (b.next && b.next.length) {
+      out += '<div class="er-side-box"><div class="er-side-t">A régua do próximo tri</div>' +
+        b.next.slice(0, 5).map(function (r) { return '<div class="er-side-row"><span>' + r[0] + "</span><b>" + (r[2] || "") + "</b></div>"; }).join("") + "</div>";
+    }
+    var rt = (d.thesis && d.thesis.rating && d.thesis.rating.label) || "";
+    var act = d.trade && d.trade.action || "";
+    if (rt || act) {
+      out += '<div class="er-side-box"><div class="er-side-t">Rating / Trade</div>' +
+        (rt ? '<div class="er-side-chip">' + rt + "</div>" : "") + (act ? '<div class="er-side-sub" style="margin-top:6px"><b>' + act + "</b></div>" : "") + "</div>";
+    }
+    out += '<div class="er-side-box"><div class="er-side-t">Snapshot</div>' +
+      [["Preço", epx != null ? "$" + epx.toFixed(2) : "—"], ["Mkt cap", fBig(emc)], ["EV", fBig(eev)], ["Fwd P/E", fwdpe != null ? fwdpe.toFixed(1) + "x" : "—"]]
+        .map(function (r) { return '<div class="er-side-row"><span>' + r[0] + "</span><b>" + r[1] + "</b></div>"; }).join("") + "</div>";
+    return out;
+  }
+
+  // gold: consenso vs reportado vs guide + reação de preço (SÓ EOD) + a régua do próximo tri
+  function barBox(b) {
+    if (!b) return "";
+    function tbl(title, cols, rows) {
+      if (!rows || !rows.length) return "";
+      return '<div class="er-bar-t">' + title + '</div><div class="table-wrap"><table class="er-mtbl er-bar-tbl"><thead><tr>' +
+        cols.map(function (c, i) { return i === 0 ? "<th>" + c + "</th>" : "<th class='num'>" + c + "</th>"; }).join("") + "</tr></thead><tbody>" +
+        rows.map(function (r) { return "<tr>" + r.map(function (c, i) {
+          var cls = i === 0 ? "" : " class='num" + (i === r.length - 1 && /^[+]/.test(String(c)) ? " er-pos" : (i === r.length - 1 && /^[−-]/.test(String(c)) ? " er-neg" : "")) + "'";
+          return "<td" + cls + ">" + c + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
+    }
+    var rx = "";
+    if (b.reaction) {
+      var r = b.reaction, v = r.pct;
+      var col = v == null ? "#64748b" : (v >= 0 ? "#1E7145" : "#B3261E");
+      rx = '<div class="er-bar-rx" style="border-left:5px solid ' + col + '"><span class="er-bar-rxv" style="color:' + col + '">' +
+        (v == null ? "⏳ pendente" : ((v >= 0 ? "+" : "") + v.toFixed(1) + "%")) + "</span><span class='er-bar-rxl'>" + (r.label || "Reação (fechamento)") +
+        (r.close != null ? " · fechou " + r.close + (r.prev != null ? " vs " + r.prev : "") : "") + (r.note ? " — " + r.note : "") + "</span></div>";
+    }
+    return '<div class="er-bar"><div class="er-bar-h">📏 Reaction &amp; where the bar sits</div>' + rx +
+      tbl("O que estava na mesa vs o que saiu", ["Métrica", "Consenso", "Reportado", "Δ"], b.cons) +
+      tbl("A régua do próximo trimestre", ["Métrica", "Consenso pré-print", "Guide", "Δ"], b.next) +
+      (b.note ? '<p class="er-bar-note">' + b.note + "</p>" : "") + "</div>";
+  }
 
   window.renderER = function (ticker) {
     var d = ER[ticker];
@@ -257,10 +522,14 @@
       '<div class="ic-statbox">Price <b>' + (epx != null ? "$" + epx.toFixed(2) : "—") + "</b> &nbsp;|&nbsp; Mkt Cap <b>" + fBig(emc) +
       "</b> &nbsp;|&nbsp; EV <b>" + fBig(eev) + "</b> &nbsp;|&nbsp; Fwd P/E <b>" + (h.fwd_pe != null ? h.fwd_pe.toFixed(1) + "x" : "—") + "</b></div>";
 
-    // KPI cards
+    // KPI cards (+ sparkline dos últimos 10 tri quando a série existe)
+    var _q0 = (d.charts || {}).q;
+    var _H0 = (window.EQ_ER_HIST || {})[ticker];
     var kpis = '<div class="er-kpi-row">' + d.kpis.map(function (k) {
-      return '<div class="kpi-card" style="border-left-color:#16a34a"><div class="kpi-label">' + k.label + '</div><div class="kpi-val">' + k.value + '</div><div class="kpi-sub">' + (k.sub || "") + "</div></div>";
+      var sp = sparkSvg(sparkFor(k.label, _q0, _H0) || []);
+      return '<div class="kpi-card" style="border-left-color:#16a34a"><div class="kpi-label">' + k.label + '</div><div class="kpi-val">' + k.value + '</div><div class="kpi-sub">' + (k.sub || "") + "</div>" + sp + "</div>";
     }).join("") + "</div>";
+    var heat = heatmapHtml(_q0, _H0);
 
     // 1. Headline
     var labels = d.charts.trio.map(function (t) { return t.label; });
@@ -280,21 +549,32 @@
       revLabels.map(function (l) { return gmMap[l] != null ? gmMap[l] : null; }), "Revenue ($B)", "Gross Margin % (GAAP)") : "";
     var revGmCard = revGmChart ? '<div class="ic-card"><div class="ic-card-title">Revenue ($B) and GAAP Gross Margin % — quarterly history</div>' + revGmChart + "</div>" : "";
     var q = ch.q;
-    var headCharts = q ? goldHeadCharts(q) : (revGmCard +
-      '<div class="ic-card"><div class="ic-card-title">YoY Revenue / Op. Income / Net Income</div>' + trioChart + "</div>");
+    // herói com histórico LONGO quando há deep-history: 31 tri de receita + GM% (substitui o trio anual curto)
+    var HH = (window.EQ_ER_HIST || {})[ticker];
+    var histHero = "";
+    if (!q && HH) {
+      var EXH = HH.ext || HH;   // série longa (2004+) quando a Fase 2 estiver gerada
+      var CU = HH.cur || "€";
+      var fEu = function (v) { return CU + (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10) + "B"; };
+      histHero = '<div class="ic-card">' + (HH.take && HH.take.hero ? '<div class="er-take">' + HH.take.hero + "</div>" : "") +
+        '<div class="ic-card-title">Total net sales (' + CU + 'B) + Gross margin % — ' + EXH.labels[0] + "→" + EXH.labels[EXH.labels.length - 1] + " (histórico oficial completo)</div>" +
+        qChart(EXH.labels, EXH.tot, { h: 400, barName: "Total net sales", lineName: "Gross margin %", line: EXH.gm, fmtBar: fEu }) + "</div>";
+    }
+    var headCharts = q ? goldHeadCharts(q) : (histHero || (revGmCard +
+      '<div class="ic-card"><div class="ic-card-title">YoY Revenue / Op. Income / Net Income</div>' + trioChart + "</div>"));
     var sec1, sec2;
     if (d.expectations_html) {
       // layout expectations-first (padrão da referência): o que estava em jogo → o que saiu → por que a ação mexeu
       if (q) q.seg_in_ops = true;   // segmento plota na seção 2; não repetir na 3
-      sec1 = bar("1. Expectations vs. Reported — What Moved the Stock") +
+      sec1 = bar("1. Expectations vs. Reported — What Moved the Stock", "er-s1") + barBox(d.bar) +
         '<div class="er-prose">' + d.exec_html + "</div>" + d.expectations_html + callouts;
-      sec2 = bar("2. Operating Results") + headCharts +
+      sec2 = bar("2. Operating Results", "er-s2") + headCharts +
         '<div class="er-cagr-wrap">' + cagrTable + "</div>" +
         '<div class="er-prose">' + d.operating_html + "</div>" + (q ? goldSegCharts(q) : "");
     } else {
-      sec1 = bar("1. Headline — Executive Summary") + headCharts +
+      sec1 = bar("1. Headline — Executive Summary", "er-s1") + headCharts +
         '<div class="er-cagr-wrap">' + cagrTable + "</div>" + '<div class="er-prose">' + d.exec_html + "</div>" + callouts;
-      sec2 = bar("2. Operating Results") + '<div class="er-prose">' + d.operating_html + "</div>";
+      sec2 = bar("2. Operating Results", "er-s2") + '<div class="er-prose">' + d.operating_html + "</div>";
     }
 
     // 3. Margins & Financials
@@ -331,24 +611,49 @@
       (niChart ? '<div class="ic-card"><div class="ic-card-title">Net income ($B) — quarterly (red = loss)</div>' + niChart + "</div>" : "") +
       (fcfChart ? '<div class="ic-card"><div class="ic-card-title">Free cash flow ($B) — quarterly (red = negative)</div>' + fcfChart + "</div>" : "") +
       "</div>");
-    var sec3 = bar("3. Margins and Financials") + mtbl + '<div class="er-prose">' + d.margins_html + "</div>" + finCharts;
+    var sec3 = bar("3. Margins and Financials", "er-s3") + mtbl + '<div class="er-prose">' + d.margins_html + "</div>" + finCharts;
+    var sec3b = deepHistory(ticker);
 
     // 4. Guidance
-    var sec4 = bar("4. Guidance and Outlook") + '<div class="er-prose">' + d.guidance_html + "</div>";
+    var sec4 = bar("4. Guidance and Outlook", "er-s4") + '<div class="er-prose">' + d.guidance_html + "</div>";
 
     // 5. Conference Call
-    var quotes = d.cc.quotes.map(function (qt) { return '<blockquote class="er-quote">“' + qt + "”</blockquote>"; }).join("");
-    var notes = d.cc.notes.map(function (nn) { return '<div class="er-note"><span class="er-note-t">' + nn.topic + "</span>" + nn.html + "</div>"; }).join("");
-    var qa = d.cc.qa.map(function (x) { return '<div class="er-qa"><div class="er-q-q">Q: ' + x.q + "</div><div class='er-q-a'>" + x.html + "</div></div>"; }).join("");
-    var sec5 = bar("5. Conference Call — Key Points") + '<div class="er-prose">' + d.cc.headline_html + "</div>" + quotes +
-      '<div class="er-sublabel">Notes by topic</div>' + notes + '<div class="er-sublabel">Q&amp;A — what mattered</div>' + qa;
+    // quotes: string OU {who, text} (gold v3) — atribuição do autor
+    var quotes = d.cc.quotes.map(function (qt) {
+      var tx = (qt && typeof qt === "object") ? qt.text : qt, who = (qt && typeof qt === "object") ? qt.who : "";
+      return '<blockquote class="er-quote">“' + tx + "”" + (who ? '<div class="er-quote-who">— ' + who + "</div>" : "") + "</blockquote>";
+    }).join("");
+    // gold v3.1 (padrão da referência): the call in one paragraph → key analyst concerns → guidance (explícito + call-only + leitura) → prepared remarks por tópico → Q&A → housekeeping
+    var onePar = d.cc.one_par_html ? '<div class="er-prose er-onepar"><b>The call in one paragraph:</b> ' + d.cc.one_par_html + "</div>" : '<div class="er-prose">' + d.cc.headline_html + "</div>";
+    var concerns = (d.cc.concerns && d.cc.concerns.length) ? '<div class="er-concerns"><div class="er-concerns-t">⚠️ Key analyst concerns (from Q&amp;A)</div><ul>' +
+      d.cc.concerns.map(function (c) { return "<li>" + c + "</li>"; }).join("") + "</ul></div>" : "";
+    var guideCall = d.cc.guidance_call_html ? '<div class="er-prose er-guidecall">' + d.cc.guidance_call_html + "</div>" : "";
+    var house = d.cc.housekeeping_html ? '<div class="er-house"><b>Housekeeping + caveats:</b> ' + d.cc.housekeeping_html + "</div>" : "";
+    var notes = '<div class="er-notegrid">' + d.cc.notes.map(function (nn) { return '<div class="er-note"><span class="er-note-t">' + nn.topic + "</span>" + nn.html + "</div>"; }).join("") + "</div>";
+    var qa = '<div class="er-qagrid">' + d.cc.qa.map(function (x, i) { return '<div class="er-qa">' + (x.who ? '<div class="er-q-who">' + (i + 1) + '. ' + x.who + '</div>' : '') + '<div class="er-q-q">Q: ' + x.q + "</div><div class='er-q-a'>" + x.html + "</div></div>"; }).join("") + "</div>";
+    var sec5 = bar("5. Conference Call — Key Points", "er-s5") + onePar + concerns + guideCall +
+      (quotes ? '<div class="er-sublabel">Quotes</div>' + quotes : "") +
+      '<div class="er-sublabel">Prepared remarks — by topic</div>' + notes +
+      '<div class="er-sublabel">Q&amp;A — the exchanges that mattered</div>' + qa + house;
 
     // 6. Thesis Update + Trade Idea
     var act = (d.trade.action || "").toUpperCase();
     var acls = act.indexOf("COMPRAR") >= 0 ? "buy" : (act.indexOf("VENDER") >= 0 || act.indexOf("REDUZIR") >= 0 || act.indexOf("REALIZAR") >= 0) ? "sell" : "hold";
-    var trade = '<div class="er-trade er-trade-' + acls + '"><div class="er-trade-head"><span class="er-trade-lbl">TRADE IDEA</span><span class="er-trade-act">' + d.trade.action + "</span></div>" +
+    // site público: publish_public.py esvazia o trade (carteira) → sem caixa vazia
+    var trade = !d.trade.action ? "" : '<div class="er-trade er-trade-' + acls + '"><div class="er-trade-head"><span class="er-trade-lbl">TRADE IDEA</span><span class="er-trade-act">' + d.trade.action + "</span></div>" +
       '<div class="er-trade-body">' + d.trade.rationale_html + "</div></div>";
-    var sec6 = bar("6. Thesis Update") +
+    // gold v3.2 (padrão da referência): Thesis Update em PROSA — My view / bear file / rating / monitoring — substitui o box MANTER/AUMENTAR
+    var thesisProse = function (th) {
+      var rt = th.rating || {};
+      var lab = (rt.label || "").toLowerCase();
+      var col = /positiv|buy|compr|acumul|overweight/.test(lab) ? "#1E7145" : /negativ|sell|vend|reduz|underweight/.test(lab) ? "#B3261E" : /review|revis|estudo/.test(lab) ? "#1E3A5F" : "#B3801E";
+      return bar("6. Thesis Update", "er-s6") +
+        '<div class="er-tp"><b>My view:</b> ' + th.view_html + "</div>" +
+        (th.bear_file_html ? '<div class="er-tp"><b>What this print adds to the bear file:</b> ' + th.bear_file_html + "</div>" : "") +
+        (rt.label ? '<div class="er-tp er-rating"><span class="er-rating-chip" style="background:' + col + '">Rating: ' + rt.label + "</span> " + (rt.html || "") + "</div>" : "") +
+        (th.monitoring_html ? '<div class="er-tp"><b>' + (th.monitoring_label || "Monitoring into the next print") + ":</b> " + th.monitoring_html + "</div>" : "");
+    };
+    var sec6 = d.thesis.view_html ? thesisProse(d.thesis) : bar("6. Thesis Update", "er-s6") +
       '<div class="er-thesis-grid">' +
         '<div class="er-th-card"><div class="er-th-t">Core thesis</div>' + d.thesis.core + "</div>" +
         '<div class="er-th-card"><div class="er-th-t">New drivers</div>' + d.thesis.drivers + "</div>" +
@@ -364,6 +669,12 @@
       "<span>Fox Investimentos · " + d.reported + "</span></div></div>";
     var pdfBar = '<div class="er-pdf-bar"><button class="ind-pdf-btn" onclick="window.print()" title="Save/print this Earnings Review as PDF">⎙ Save PDF</button></div>';
 
-    return "<div class='er-tab'>" + printHeader + pdfBar + banner + kpis + sec1 + sec2 + sec3 + sec4 + sec5 + sec6 + src + "</div>";
+    // nav de âncoras (só quando há deep history — página fica longa)
+    var nav = sec3b ? '<div class="er-nav">' + [["#er-s1", "Expectations"], ["#er-s2", "Operating"], ["#er-s3", "Margins"], ["#er-hist", "📊 Deep History"], ["#er-s4", "Guidance"], ["#er-s5", "Call"], ["#er-s6", "Thesis"]]
+      .map(function (a) { return '<a class="er-nav-pill" href="' + a[0] + '">' + a[1] + "</a>"; }).join("") + "</div>" : "";
+    var side = sideHtml(d, epx, emc, eev, h.fwd_pe);
+    var main = sec1 + sec2 + sec3 + sec3b + sec4 + sec5 + sec6 + src;
+    return "<div class='er-tab'>" + printHeader + pdfBar + banner + kpis + heat + nav +
+      "<div class='er-wrap'><div class='er-maincol'>" + main + "</div><aside class='er-side'><div class='er-side-in'>" + side + "</div></aside></div></div>";
   };
 })();

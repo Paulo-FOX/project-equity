@@ -114,6 +114,7 @@
 
   // scroll-spy: destaca a seção visível
   window.setupIC = function () {
+    if (window.ICV2) requestAnimationFrame(window.ICV2.drawAll);
     // v2: monta o IC completo (Plotly + placeholders) dentro do shell #ic-container
     if (window.__ic2Ticker && window.renderInvestmentCase) {
       window.renderInvestmentCase(window.__ic2Ticker);
@@ -175,59 +176,20 @@
   function hBarComp(c) {
     var rows = c.rows || [];
     if (!rows.length) return "";
-    var max = Math.max.apply(null, rows.map(function (r) { return r.value; })) || 1;
-    var w = 900, padL = 300, padR = 86, top = 6, rh = 52;
-    var ih = rows.length * rh, h = top + ih + 26, iw = w - padL - padR;
-    var X = function (v) { return padL + (v / max) * iw; }, cur = c.cur || "$";
+    var cur = c.cur || "$";
     var fmt = function (v) { return v >= 1000 ? cur + (v / 1000).toFixed(1).replace(/\.0$/, "") + "T" : cur + (v < 10 ? v.toFixed(1) : Math.round(v)) + "B"; };
-    var bars = "";
-    rows.forEach(function (r, i) {
-      var cy = top + i * rh + rh / 2, bh = rh * 0.5, by = cy - bh / 2, col = r.color || "#1E3A5F";
-      bars += '<text x="' + (padL - 10) + '" y="' + (cy + 4) + '" text-anchor="end" font-size="12" fill="#1f2937">' + r.label + "</text>";
-      bars += '<rect x="' + padL + '" y="' + by.toFixed(1) + '" width="' + Math.max(X(r.value) - padL, 1).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="3" fill="' + col + '"/>';
-      bars += '<text x="' + (X(r.value) + 6).toFixed(1) + '" y="' + (cy + 4) + '" font-size="12" font-weight="700" fill="' + col + '">' + fmt(r.value) + "</text>";
-    });
-    var ny = top + ih, ax = '<line x1="' + padL + '" x2="' + (w - padR) + '" y1="' + ny + '" y2="' + ny + '" stroke="#e5e7eb"/>';
-    for (var k = 0; k <= 5; k++) { var tv = max * k / 5; ax += '<text x="' + X(tv).toFixed(1) + '" y="' + (ny + 16) + '" text-anchor="middle" font-size="9" fill="#94a3b8">' + Math.round(tv) + "</text>"; }
-    return '<div class="ic-card"><div class="ic-comp-title">' + c.title + '</div><svg viewBox="0 0 ' + w + " " + h + '" width="100%">' + bars + ax + "</svg>" + srcNote(c) + "</div>";
+    return '<div class="ic-card"><div class="ic-comp-title">' + c.title + "</div>" + ICV2.slot("hbars", { rows: rows, fmt: fmt }) + srcNote(c) + "</div>";
   }
 
   // barras agrupadas por categoria (peers) + dots opcionais em eixo secundario — ex.: receita+margem, ou crescimento 5Y/2Y/latest
   function groupBarsComp(c) {
     var cats = c.cats || [], series = c.series || [], dots = c.dots, pct = c.pct;
     if (!cats.length || !series.length) return "";
-    var w = 560, h = 272, pad = { l: 36, r: dots ? 34 : 12, t: 28, b: 42 }, iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
-    var all = []; series.forEach(function (s) { s.values.forEach(function (v) { if (v != null) all.push(v); }); });
-    var pmax = Math.max.apply(null, all) * 1.14, pmin = Math.min(0, Math.min.apply(null, all)); if (pmax === pmin) pmax = pmin + 1;
-    var Y = function (v) { return pad.t + ih - (v - pmin) / (pmax - pmin) * ih; };
-    var n = cats.length, gw = iw / n, ns = series.length, bw = gw * 0.74 / ns;
     var pf = pct ? function (v) { return (Math.round(v * 10) / 10) + "%"; } : function (v) { return "" + v; };
-    var svg = "";
-    if (pmin < 0) svg += '<line x1="' + pad.l + '" x2="' + (w - pad.r) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="#cbd5e1" stroke-dasharray="3 3"/>';
-    cats.forEach(function (cat, ci) {
-      var gx = pad.l + ci * gw + gw * 0.13;
-      series.forEach(function (s, si) {
-        var v = s.values[ci]; if (v == null) return;
-        var x = gx + si * bw, y0 = Y(Math.max(v, 0)), bh = Math.abs(Y(v) - Y(0));
-        svg += '<rect x="' + x.toFixed(1) + '" y="' + y0.toFixed(1) + '" width="' + (bw * 0.88).toFixed(1) + '" height="' + Math.max(bh, 0.5).toFixed(1) + '" fill="' + s.color + '" data-eqtip="' + cat + " · " + s.label + ": " + pf(v) + '"/>';
-        svg += '<text x="' + (x + bw * 0.44).toFixed(1) + '" y="' + (Y(v) + (v >= 0 ? -2.5 : 8)).toFixed(1) + '" text-anchor="middle" font-size="7.3" fill="#475569">' + pf(v) + "</text>";
-      });
-      svg += '<text x="' + (pad.l + ci * gw + gw / 2).toFixed(1) + '" y="' + (h - 26) + '" text-anchor="middle" font-size="8.6" fill="#334155">' + cat + "</text>";
-    });
-    if (dots) {
-      var dv = dots.values.filter(function (v) { return v != null; });
-      var dmax = Math.max.apply(null, dv) * 1.12, dmin = Math.min(0, Math.min.apply(null, dv)); if (dmax === dmin) dmax = dmin + 1;
-      var Yd = function (v) { return pad.t + ih - (v - dmin) / (dmax - dmin) * ih; };
-      cats.forEach(function (cat, ci) {
-        var v = dots.values[ci]; if (v == null) return;
-        var cx = pad.l + ci * gw + gw / 2, cyy = Yd(v);
-        svg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cyy.toFixed(1) + '" r="4" fill="' + (dots.color || "#dc2626") + '" data-eqtip="' + cat + " · " + dots.label + ": " + (Math.round(v * 10) / 10) + '%"/>';
-        svg += '<text x="' + cx.toFixed(1) + '" y="' + (cyy - 7).toFixed(1) + '" text-anchor="middle" font-size="8" font-weight="700" fill="' + (dots.color || "#dc2626") + '">' + Math.round(v) + "%</text>";
-      });
-    }
-    var leg = series.map(function (s) { return '<span class="ml-leg"><span class="ml-sw" style="background:' + s.color + '"></span>' + s.label + "</span>"; }).join("");
-    if (dots) leg += '<span class="ml-leg"><span class="ml-sw" style="background:' + (dots.color || "#dc2626") + ';border-radius:50%"></span>' + dots.label + "</span>";
-    return '<div class="ic-card"><div class="ic-comp-title">' + c.title + '</div><svg viewBox="0 0 ' + w + " " + h + '" width="100%">' + svg + "</svg><div class=\"ml-legend\">" + leg + "</div>" + srcNote(c) + "</div>";
+    var spec = { cats: cats, fmt: pf, highlight: c.highlight, forceLegend: true,
+      series: series.map(function (x) { return { label: x.label, color: x.color, values: x.values }; }) };
+    if (dots) spec.row = { label: dots.label, values: dots.values, color: dots.color || "#B42318", fmt: function (v) { return Math.round(v) + "%"; } };
+    return '<div class="ic-card"><div class="ic-comp-title">' + c.title + "</div>" + ICV2.slot("groups", spec) + srcNote(c) + "</div>";
   }
 
   // bloco narrativo (ex.: Unit economics — abre o Business Model). html vem do md_to_html no build.
@@ -306,64 +268,27 @@
   // barras ($B, eixo esq) + linha (%, eixo dir) — ex.: Revenue + YoY%
   function barsLineComp(c) {
     var years = c.years, bars = c.bars, line = c.line, cur = c.cur || "$";
-    var w = 540, h = 250, pad = { l: 40, r: (line && line.values ? 40 : 14), t: 18, b: 30 }, iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
-    var bvals = bars.values.filter(function (v) { return v != null; });
-    var maxB = Math.max.apply(null, bvals) * 1.18 || 1, minB = Math.min(0, Math.min.apply(null, bvals));
-    var rB = (maxB - minB) || 1, bw = iw / years.length;
-    var Yb = function (v) { return pad.t + ih - (v - minB) / rB * ih; };
-    // rótulo de x: ano numérico -> "FYxx"; senão usa o rótulo cru (peers, trimestres, "FY2026E")
-    var xlab = function (yr) { var s = String(yr); return /^(19|20)\d{2}$/.test(s) ? "FY" + s.slice(2) : s; };
-    // formato da barra: "num" = número puro (contagem/score); default = $XB
+    var xlab = function (yr) { var s2 = String(yr); return /^(19|20)\d{2}$/.test(s2) ? "FY" + s2.slice(2) : s2; };
     var bfmt = bars.fmt === "num" ? function (v) { return String(Math.abs(v) < 10 ? v.toFixed(1) : Math.round(v)); }
-      : function (v) { return cur + (Math.abs(v) < 10 ? v.toFixed(1) : v.toFixed(0)) + "B"; };
-    // escala da linha (opcional) — computada antes p/ o eixo Y direito
-    var lfmt, minL, maxL, rL, Yl;
+      : function (v) { return (v < 0 ? "-" : "") + cur + (Math.abs(v) < 10 ? Math.abs(v).toFixed(1) : Math.abs(v).toFixed(0)) + "B"; };
+    // rotulos/cor faltando no componente (alguns builds so mandam values): deriva do titulo "X ($B, bars) + Y (line)"
+    var tt = String(c.title || ""), tBar = tt.split(/\s*[(+]/)[0], mLine = tt.match(/\+\s*([^()]+?)\s*\(line\)/i);
+    var spec = { labels: years.map(xlab), values: bars.values, label: bars.label || tBar || "Value", color: bars.color || "#1E3A5F", fmt: bfmt };
+    if (line && line.values && !line.label) line = Object.assign({}, line, { label: mLine ? mLine[1] : "Line" });
     if (line && line.values) {
-      lfmt = line.fmt === "x" ? function (v) { return v.toFixed(1) + "x"; }
+      var lfmt = line.fmt === "x" ? function (v) { return v.toFixed(1) + "x"; }
         : line.fmt === "M" ? function (v) { return Math.round(v) + "M"; }
         : line.fmt === "B" ? function (v) { return v.toFixed(1) + "B"; }
         : line.fmt === "k" ? function (v) { return "$" + Math.round(v) + "k"; }
         : line.fmt === "GWh" ? function (v) { return Math.round(v) + " GWh"; }
         : function (v) { return Math.round(v) + "%"; };
-      var lvals = line.values.filter(function (v) { return v != null; });
-      maxL = Math.max.apply(null, lvals); minL = Math.min(0, Math.min.apply(null, lvals)); rL = (maxL - minL) || 1;
-      Yl = function (v) { return pad.t + ih - (v - minL) / rL * ih; };
+      var growth = !line.fmt && /yoy|y\/y|growth|cresc/i.test(line.label || "");
+      spec.row = { label: line.label, values: line.values, signed: growth,
+        fmt: growth ? function (v) { return (v > 0 ? "+" : "") + Math.round(v) + "%"; } : lfmt };
     }
-    // gridlines + eixo Y esquerdo (barras, $/num) + eixo Y direito (linha, %) no mesmo nível
-    var bstep = niceNum((maxB - minB) / 4 || 1, true), grid = "";
-    for (var gt = Math.ceil(minB / bstep) * bstep; gt <= maxB + bstep * 1e-6; gt += bstep) {
-      var gy = Yb(gt);
-      grid += '<line x1="' + pad.l + '" x2="' + (w - pad.r) + '" y1="' + gy.toFixed(1) + '" y2="' + gy.toFixed(1) + '" stroke="' + (Math.abs(gt) < bstep * 1e-6 ? "#cbd5e1" : "#eef1f4") + '"/>' +
-        '<text x="' + (pad.l - 4) + '" y="' + (gy + 3).toFixed(1) + '" text-anchor="end" font-size="8" fill="#94a3b8">' + bfmt(gt) + "</text>";
-      if (line && line.values) {
-        var rv = minL + (pad.t + ih - gy) / ih * rL;
-        grid += '<text x="' + (w - pad.r + 4) + '" y="' + (gy + 3).toFixed(1) + '" text-anchor="start" font-size="8" fill="' + line.color + '">' + lfmt(rv) + "</text>";
-      }
-    }
-    var svg = "";
-    years.forEach(function (yr, i) {
-      var v = bars.values[i]; if (v == null) return;
-      var x = pad.l + i * bw + bw * 0.26, bwid = bw * 0.48, y0 = Yb(Math.max(v, 0)), bh = Math.abs(Yb(v) - Yb(0));
-      svg += '<rect class="sb-seg" x="' + x.toFixed(1) + '" y="' + y0.toFixed(1) + '" width="' + bwid.toFixed(1) + '" height="' + bh.toFixed(1) + '" fill="' + bars.color + '" data-eqtip="' + xlab(yr) + " · " + bars.label + ": " + bfmt(v) + '"/>';
-      svg += '<text x="' + (x + bwid / 2).toFixed(1) + '" y="' + (Yb(v) - 3).toFixed(1) + '" text-anchor="middle" font-size="8" fill="#64748b">' + bfmt(v) + "</text>";
-      svg += '<text x="' + (pad.l + i * bw + bw / 2).toFixed(1) + '" y="' + (h - 9) + '" text-anchor="middle" font-size="9" fill="#94a3b8">' + xlab(yr) + "</text>";
-    });
-    // linha secundária é OPCIONAL — barsline pode ser só de barras
-    var poly = "", dots = "";
-    var legend = '<span class="ml-leg"><span class="ml-sw" style="background:' + bars.color + '"></span>' + bars.label + "</span>";
-    if (line && line.values) {
-      var pts = [];
-      years.forEach(function (yr, i) {
-        var v = line.values[i]; if (v == null) return;
-        var x = pad.l + i * bw + bw / 2; pts.push(x.toFixed(1) + "," + Yl(v).toFixed(1));
-        dots += '<circle class="ml-dot" cx="' + x.toFixed(1) + '" cy="' + Yl(v).toFixed(1) + '" r="3" fill="' + line.color + '" data-eqtip="' + xlab(yr) + " · " + line.label + ": " + lfmt(v) + '"/>';
-      });
-      poly = pts.length ? '<polyline fill="none" stroke="' + line.color + '" stroke-width="1.8" points="' + pts.join(" ") + '"/>' : "";
-      var lastI = -1; for (var li = line.values.length - 1; li >= 0; li--) { if (line.values[li] != null) { lastI = li; break; } }
-      if (lastI >= 0) dots += '<text x="' + (pad.l + lastI * bw + bw / 2 + 4).toFixed(1) + '" y="' + (Yl(line.values[lastI]) - 4).toFixed(1) + '" font-size="8.5" font-weight="700" fill="' + line.color + '">' + lfmt(line.values[lastI]) + "</text>";
-      legend += '<span class="ml-leg"><span class="ml-sw" style="background:' + line.color + '"></span>' + line.label + "</span>";
-    }
-    return '<div class="ic-card"><div class="ic-comp-title">' + c.title + '</div><svg viewBox="0 0 ' + w + " " + h + '" width="100%">' + grid + svg + poly + dots + "</svg><div class=\"ml-legend\">" + legend + "</div>" + srcNote(c) + "</div>";
+    // o titulo antigo descrevia "barras + linha"; no v2 a 2a metrica e a linha de rotulos sob o eixo
+    var title = tt.replace(/,\s*bars\)/i, ")").replace(/\s*\(line\)/i, "").replace(/\s*\(bars\)/i, "");
+    return '<div class="ic-card"><div class="ic-comp-title">' + title + "</div>" + ICV2.slot("barsrow", spec) + srcNote(c) + "</div>";
   }
 
   // tabela do time executivo — Name / Position / Joined / Background
@@ -379,6 +304,11 @@
 
   // tabela de cash sources & uses (Damodaran) — colunas por ano + Total/Avg, verde/vermelho, subtotais
   function cTableComp(c) {
+    if (!c.groups && c.rows && c.cols) {   // tabela simples: cols + rows[{cells}]
+      var hd0 = "<tr>" + c.cols.map(function (x, k) { return "<th" + (k ? "" : "") + ">" + x + "</th>"; }).join("") + "</tr>";
+      var bd0 = c.rows.map(function (r) { return "<tr" + (r.bold ? ' class="ct-bold"' : "") + ">" + (r.cells || []).map(function (x) { return "<td>" + (x == null ? "" : x) + "</td>"; }).join("") + "</tr>"; }).join("");
+      return '<div class="ic-card"><div class="ic-comp-title">' + (c.title || "") + '</div><div class="table-wrap"><table class="peer-tbl ct-tbl"><thead>' + hd0 + "</thead><tbody>" + bd0 + "</tbody></table></div>" + srcNote(c) + "</div>";
+    }
     var years = c.years;
     var nf = function (v) { if (v == null || v === "") return ""; return (v < 0 ? "−" : "") + Math.abs(v).toFixed(1); };
     var cls = function (v) { return v == null || v === "" ? "" : (v > 0 ? "ct-pos" : (v < 0 ? "ct-neg" : "")); };
@@ -412,7 +342,7 @@
     var fy = function (x) { return "FY" + String(x).slice(2); };
     var yf = function (v) {
       if (pct) return Math.round(v) + "%";
-      var a = Math.abs(v), num = a < 20 ? v.toFixed(1) : v.toFixed(0);
+      var a = Math.abs(v), num = a === 0 ? "0" : (a < 20 ? v.toFixed(1) : v.toFixed(0));
       if (unit && unit !== "$B") return num + unit;   // ex.: "M" (assinantes) -> "325M"
       return cur + num + "B";
     };
@@ -424,35 +354,10 @@
   function scatterComp(c) {
     var pts = c.points || [];
     if (!pts.length) return "";
-    var w = 540, h = 300, pad = { l: 46, r: 66, t: 16, b: 40 }, iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
-    var xs = pts.map(function (p) { return p.x; }), ys = pts.map(function (p) { return p.y; });
-    var xmin = Math.min.apply(null, xs), xmax = Math.max.apply(null, xs);
-    var ymin = Math.min.apply(null, ys), ymax = Math.max.apply(null, ys);
-    var xr0 = (xmax - xmin) || 1, yr0 = (ymax - ymin) || 1;
-    xmin -= xr0 * 0.12; xmax += xr0 * 0.20; ymin = Math.min(0, ymin - yr0 * 0.14); ymax += yr0 * 0.16;
-    var xr = xmax - xmin, yr = ymax - ymin;
-    var X = function (v) { return pad.l + (v - xmin) / xr * iw; };
-    var Y = function (v) { return pad.t + ih - (v - ymin) / yr * ih; };
     var xf = c.xfmt === "%" ? function (v) { return Math.round(v) + "%"; } : function (v) { return "" + Math.round(v); };
     var yf = c.yfmt === "%" ? function (v) { return Math.round(v) + "%"; } : function (v) { return "" + Math.round(v); };
-    var grid = "";
-    for (var i = 0; i <= 4; i++) {
-      var gx = xmin + xr * i / 4, gy = ymin + yr * i / 4;
-      grid += '<line x1="' + X(gx).toFixed(1) + '" y1="' + pad.t + '" x2="' + X(gx).toFixed(1) + '" y2="' + (pad.t + ih) + '" stroke="#eef1f5"/>' +
-        '<line x1="' + pad.l + '" y1="' + Y(gy).toFixed(1) + '" x2="' + (pad.l + iw) + '" y2="' + Y(gy).toFixed(1) + '" stroke="#eef1f5"/>' +
-        '<text x="' + X(gx).toFixed(1) + '" y="' + (pad.t + ih + 14) + '" text-anchor="middle" font-size="9" fill="#9aa4b2">' + xf(gx) + '</text>' +
-        '<text x="' + (pad.l - 6) + '" y="' + (Y(gy) + 3).toFixed(1) + '" text-anchor="end" font-size="9" fill="#9aa4b2">' + yf(gy) + '</text>';
-    }
-    if (ymin < 0) grid += '<line x1="' + pad.l + '" y1="' + Y(0).toFixed(1) + '" x2="' + (pad.l + iw) + '" y2="' + Y(0).toFixed(1) + '" stroke="#cbd5e1" stroke-dasharray="3 3"/>';
-    var dots = pts.map(function (p) {
-      var r = p.hi ? 7 : 5, col = p.color || (p.hi ? "#1E3A5F" : "#9aa4b2"), lx = X(p.x), ly = Y(p.y);
-      return '<circle cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="' + r + '" fill="' + col + '" ' + (p.hi ? 'stroke="#fff" stroke-width="1.5"' : 'fill-opacity="0.85"') + '/>' +
-        '<text x="' + (lx + r + 3).toFixed(1) + '" y="' + (ly + 3).toFixed(1) + '" font-size="10" font-weight="' + (p.hi ? "700" : "500") + '" fill="' + col + '">' + p.label + "</text>";
-    }).join("");
-    var lab = '<text x="' + (pad.l + iw / 2) + '" y="' + (h - 4) + '" text-anchor="middle" font-size="10" fill="#4b5563">' + (c.xlabel || "") + "</text>" +
-      '<text x="12" y="' + (pad.t + ih / 2) + '" text-anchor="middle" font-size="10" fill="#4b5563" transform="rotate(-90 12 ' + (pad.t + ih / 2) + ')">' + (c.ylabel || "") + "</text>";
-    var svg = '<svg viewBox="0 0 ' + w + " " + h + '" class="ic-svg" style="width:100%;height:auto">' + grid + dots + lab + "</svg>";
-    return '<div class="ic-card"><div class="ic-comp-title">' + (c.title || "") + "</div>" + svg + srcNote(c) + "</div>";
+    return '<div class="ic-card"><div class="ic-comp-title">' + (c.title || "") + "</div>" +
+      ICV2.slot("scatter", { points: pts, xfmt: xf, yfmt: yf, xlab: c.xlabel || "", ylab: c.ylabel || "" }) + srcNote(c) + "</div>";
   }
 
   // scorecard de peers: tabela transposta (metricas x players, coluna-alvo destacada) + barras agrupadas
@@ -476,47 +381,26 @@
     var crows = rows.filter(function (r) { return r.chart; });
     var chart = "";
     if (crows.length) {
-      var allv = []; crows.forEach(function (r) { r.values.forEach(function (v) { if (v != null) allv.push(v); }); });
-      var maxV = Math.max.apply(null, allv) * 1.14 || 1;
-      var w = 540, h = 250, pad = { l: 30, r: 10, t: 16, b: 34 }, iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
-      var catW = iw / cols.length, k = crows.length, gbw = catW * 0.62 / k;
-      var svg = "";
-      cols.forEach(function (cn, ci) {
-        var x0 = pad.l + ci * catW + catW * 0.19;
-        crows.forEach(function (r, ri) {
-          var v = r.values[ci];
-          if (v == null) return;
-          var bh = v / maxV * ih, x = x0 + ri * gbw, y = pad.t + ih - bh;
-          var tip = cn + " · " + r.label + ": " + fmtv(v, r.fmt);
-          svg += '<rect class="sb-seg" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + gbw.toFixed(1) + '" height="' + bh.toFixed(1) + '" fill="' + r.color + '" data-eqtip="' + tip + '"/>';
-          svg += '<text x="' + (x + gbw / 2).toFixed(1) + '" y="' + (y - 3).toFixed(1) + '" text-anchor="middle" font-size="8" fill="#64748b">' + Math.round(v) + "</text>";
-        });
-        svg += '<text x="' + (pad.l + ci * catW + catW / 2).toFixed(1) + '" y="' + (h - 16) + '" text-anchor="middle" font-size="10" fill="#475569">' + cn + "</text>";
-      });
-      var legend = crows.map(function (r) { return '<span class="ml-leg"><span class="ml-sw" style="background:' + r.color + '"></span>' + r.label + "</span>"; }).join("");
-      chart = '<div style="margin-top:12px"><svg viewBox="0 0 ' + w + " " + h + '" width="100%">' + svg + '</svg><div class="ml-legend">' + legend + "</div></div>";
+      var fmts = []; crows.forEach(function (r) { if (fmts.indexOf(r.fmt || "") < 0) fmts.push(r.fmt || ""); });
+      if (fmts.length === 1) {
+        var f0 = crows[0].fmt;
+        chart = '<div style="margin-top:14px">' + ICV2.slot("groups", { cats: cols, highlight: hi >= 0 ? hi : null,
+          fmt: function (v) { return fmtv(v, f0); },
+          series: crows.map(function (r) { return { label: r.label, color: r.color, values: r.values }; }) }) + "</div>";
+      } else {
+        // unidades diferentes ($B x %) nao dividem eixo: um mini-grafico por metrica (pequenos multiplos)
+        chart = '<div class="icv2-multi">' + crows.map(function (r) {
+          return '<div><div class="icv2-mt">' + r.label + "</div>" + ICV2.slot("groups", { cats: cols, highlight: hi >= 0 ? hi : null, h: 220,
+            fmt: function (v) { return fmtv(v, r.fmt); }, series: [{ label: r.label, color: r.color, values: r.values }] }) + "</div>";
+        }).join("") + "</div>";
+      }
     }
     return '<div class="ic-card"><div class="ic-comp-title">' + c.title + "</div>" + table + chart + srcNote(c) + "</div>";
   }
 
   // waterfall de fontes & usos de caixa (SVG) — OCF -> capex -> FCF -> dividendos -> recompras
   function cashwfComp(c) {
-    var st = c.steps, w = 680, h = 300, pad = { l: 16, r: 16, t: 22, b: 64 }, iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
-    var maxv = Math.max.apply(null, st.map(function (s) { return Math.max(Math.abs(s.lo), Math.abs(s.hi)); })) || 1;
-    var n = st.length, bw = iw / n * 0.62;
-    var Y = function (v) { return pad.t + ih - (v / maxv) * ih; };
-    var bars = st.map(function (s, i) {
-      var x = pad.l + (i + 0.5) / n * iw - bw / 2, y0 = Y(s.lo), y1 = Y(s.hi);
-      var col = s.kind === "total" ? "#1b3454" : (s.value >= 0 ? "#16a34a" : "#dc2626");
-      var lbl = (s.value >= 0 ? "+" : "−") + "$" + Math.abs(s.value).toFixed(1) + "B";
-      var disp = s.kind === "total" ? "$" + s.hi.toFixed(1) + "B" : lbl;
-      return '<rect x="' + x.toFixed(1) + '" y="' + Math.min(y0, y1).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, Math.abs(y1 - y0)).toFixed(1) + '" rx="2" fill="' + col + '" data-eqtip="' + s.label + ": " + disp + '"/>' +
-        '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (Math.min(y0, y1) - 4).toFixed(1) + '" text-anchor="middle" font-size="9.5" fill="#475569">' + disp + "</text>" +
-        '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (h - 42) + '" text-anchor="middle" font-size="9" fill="#64748b">' + s.label + "</text>";
-    }).join("");
-    return '<div class="ic-card"><div class="ic-comp-title">' + c.title + estTag(c) + "</div>" +
-      '<svg viewBox="0 0 ' + w + " " + h + '" width="100%">' +
-      '<line x1="' + pad.l + '" x2="' + (w - pad.r) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="#e5e7eb"/>' + bars + "</svg>" +
+    return '<div class="ic-card"><div class="ic-comp-title">' + c.title + estTag(c) + "</div>" + ICV2.slot("waterfall", { steps: c.steps }) +
       (c.source ? '<div class="ic-fin-note">Source: ' + c.source + "</div>" : "") + "</div>";
   }
 
@@ -559,76 +443,26 @@
 
   function tamComp(c) {
     var years = c.years, tam = c.tam;
-    var maxT = Math.max.apply(null, tam) * 1.12 || 1;
-    var w = 540, h = 230, pad = { l: 42, r: 42, t: 16, b: 24 }, iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
-    var bw = iw / years.length;
-    var bars = years.map(function (yr, i) {
-      var bh = tam[i] / maxT * ih, x = pad.l + i * bw + bw * 0.2, y = pad.t + ih - bh;
-      return '<rect class="sb-seg" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + (bw * 0.6).toFixed(1) +
-        '" height="' + bh.toFixed(1) + '" fill="#16a34a" data-eqtip="FY' + String(yr).slice(2) + ' TAM: $' + tam[i] + 'B"/>' +
-        '<text x="' + (x + bw * 0.3).toFixed(1) + '" y="' + (h - 8) + '" text-anchor="middle" font-size="8.5" fill="#94a3b8">' + ("'" + String(yr).slice(2)) + "</text>";
-    }).join("");
-    var yoy = []; for (var i = 1; i < years.length; i++) yoy.push(tam[i - 1] > 0 ? (tam[i] / tam[i - 1] - 1) * 100 : 0);
-    var maxY = Math.max.apply(null, yoy) || 1;
-    var X = function (i) { return pad.l + i * bw + bw * 0.5; }, Yr = function (v) { return pad.t + ih - (v / maxY) * ih; };
-    var pts = yoy.map(function (v, i) { return X(i + 1).toFixed(1) + "," + Yr(v).toFixed(1); }).join(" ");
-    var dots = yoy.map(function (v, i) {
-      return '<circle class="ml-dot" cx="' + X(i + 1).toFixed(1) + '" cy="' + Yr(v).toFixed(1) + '" r="3" fill="#dc2626" data-eqtip="FY' + String(years[i + 1]).slice(2) + " YoY: +" + Math.round(v) + '%"/>';
-    }).join("");
-    var line = '<polyline fill="none" stroke="#dc2626" stroke-width="1.6" points="' + pts + '"/>' + dots;
-    var yl = '<text x="4" y="' + (pad.t + 8) + '" font-size="9" fill="#94a3b8">$' + Math.round(maxT) + "B</text>";
-    var legend = '<div class="ml-legend"><span class="ml-leg"><span class="ml-sw" style="background:#16a34a"></span>TAM ($B)</span><span class="ml-leg"><span class="ml-sw" style="background:#dc2626"></span>YoY %</span></div>';
-    return '<div class="ic-card"><div class="ic-card-title">' + (c.title || "") + estTag(c) + "</div><svg viewBox=\"0 0 " + w + " " + h + '" width="100%">' + bars + line + yl + "</svg>" + legend + srcNote(c) + "</div>";
+    var yoy = tam.map(function (v, k) { return k === 0 || !(tam[k - 1] > 0) ? null : (v / tam[k - 1] - 1) * 100; });
+    var spec = { labels: years.map(function (y) { return "'" + String(y).slice(2); }), values: tam, label: "TAM ($B)", color: "#159A68",
+      fmt: ICV2.fmt.money("$"), row: { label: "YoY %", values: yoy, signed: true, fmt: ICV2.fmt.spct } };
+    return '<div class="ic-card"><div class="ic-card-title">' + (c.title || "") + estTag(c) + "</div>" + ICV2.slot("barsrow", spec) + srcNote(c) + "</div>";
   }
 
   function shareTrendComp(c) {
     var years = c.years.map(function (y) { return parseInt(y, 10); });
-    var n = years.length;
-    // suporta múltiplos players: série principal (c.share) + c.competitors[]
     var series = [{ label: c.label || "Share", color: c.color || "#16a34a", share: c.share }];
-    if (c.competitors) c.competitors.forEach(function (s) { series.push({ label: s.label, color: s.color, share: s.share, dash: s.dash }); });
-    var multi = series.length > 1;
-    var allv = []; series.forEach(function (s) { s.share.forEach(function (v) { allv.push(v); }); });
-    var mn = Math.min.apply(null, allv), mx = Math.max.apply(null, allv);
-    // eixo Y com piso sensato (não-zero, mas sempre rotulado) p/ mostrar a tendência sem enganar
-    var ymin = Math.max(0, Math.floor((mn - 6) / 10) * 10);
-    var ymax = Math.min(100, Math.ceil((mx + 4) / 10) * 10);
-    if (ymax - ymin < 20) { ymax = Math.min(100, ymin + 20); }
-    var W = 760, H = multi ? 320 : 300, pL = 46, pR = 14, pT = 18, pB = multi ? 50 : 34, iw = W - pL - pR, ih = H - pT - pB;
-    var X = function (i) { return pL + (n > 1 ? i / (n - 1) * iw : iw / 2); };
-    var Y = function (v) { return pT + ih - (v - ymin) / (ymax - ymin) * ih; };
-    var o = ["<svg viewBox='0 0 " + W + " " + H + "' width='100%' xmlns='http://www.w3.org/2000/svg' font-family=\"-apple-system,Segoe UI,sans-serif\">"];
-    for (var g = ymin; g <= ymax + 0.01; g += 10) {
-      var gy = Y(g);
-      o.push("<line x1='" + pL + "' x2='" + (W - pR) + "' y1='" + gy.toFixed(1) + "' y2='" + gy.toFixed(1) + "' stroke='#eef1f5'/>");
-      o.push("<text x='" + (pL - 5) + "' y='" + (gy + 3).toFixed(1) + "' text-anchor='end' font-size='9' fill='#94a3b8'>" + g + "%</text>");
-    }
-    var step = n > 13 ? 2 : 1;
-    series.forEach(function (s) {
-      var pts = years.map(function (_, i) { return X(i).toFixed(1) + "," + Y(s.share[i]).toFixed(1); }).join(" ");
-      if (!multi) o.push("<polygon points='" + X(0).toFixed(1) + "," + Y(ymin).toFixed(1) + " " + pts + " " + X(n - 1).toFixed(1) + "," + Y(ymin).toFixed(1) + "' fill='" + s.color + "' opacity='0.08'/>");
-      o.push("<polyline fill='none' stroke='" + s.color + "' stroke-width='2'" + (s.dash ? " stroke-dasharray='5 4'" : "") + " points='" + pts + "'/>");
-      years.forEach(function (yr, i) {
-        o.push("<circle cx='" + X(i).toFixed(1) + "' cy='" + Y(s.share[i]).toFixed(1) + "' r='3.4' fill='" + s.color + "' data-eqtip=\"" + s.label + " " + yr + ": " + s.share[i] + "%\"/>");
-      });
+    if (c.competitors) c.competitors.forEach(function (x) { series.push({ label: x.label, color: x.color, share: x.share, dash: x.dash }); });
+    var lines = series.map(function (x) {
+      return { label: x.label, color: x.color, dashed: x.dash, data: years.map(function (y, k) { return [y, x.share[k]]; }).filter(function (q) { return q[1] != null; }) };
     });
-    years.forEach(function (yr, i) {
-      if (i % step === 0 || i === n - 1) o.push("<text x='" + X(i).toFixed(1) + "' y='" + (pT + ih + 15) + "' text-anchor='middle' font-size='8.5' fill='#94a3b8'>'" + String(yr).slice(2) + "</text>");
-    });
-    if (multi) {
-      var lx = pL, ly = H - 12;
-      series.forEach(function (s) {
-        o.push("<rect x='" + lx + "' y='" + (ly - 9) + "' width='11' height='11' rx='2' fill='" + s.color + "'/>");
-        o.push("<text x='" + (lx + 15) + "' y='" + ly + "' font-size='10' fill='#475569'>" + s.label + "</text>");
-        lx += 15 + s.label.length * 6.2 + 24;
-      });
-    }
-    o.push("</svg>");
-    return '<div class="ic-card"><div class="ic-card-title">' + (c.title || "") + estTag(c) + "</div>" + o.join("") + srcNote(c) + "</div>";
+    return '<div class="ic-card"><div class="ic-card-title">' + (c.title || "") + estTag(c) + "</div>" +
+      ICV2.slot("lines", { lines: lines, y0: false, yfmt: function (v) { return Math.round(v) + "%"; }, xlabel: function (x) { return "'" + String(x).slice(2); } }) + srcNote(c) + "</div>";
   }
 
   function shareholdersComp(c) {
-    var cards = c.holders.map(function (hd) {
+    var holders = c.holders || (c.rows || []).map(function (r) { return { name: r.holder || r.name, pct: r.pct, voting: r.voting != null ? r.voting : r.vote, founder: r.founder, note: [r.type, r.note].filter(Boolean).join(" · ") }; });
+    var cards = holders.map(function (hd) {
       return '<div class="sh-card' + (hd.founder ? " sh-founder" : "") + '"><div class="sh-name">' + hd.name + "</div>" +
         '<div class="sh-pct">' + hd.pct + '%<span class="sh-vote">voto ' + (hd.voting != null ? hd.voting : hd.pct) + "%</span></div>" +
         (hd.note ? '<div class="sh-note">' + hd.note + "</div>" : "") + "</div>";
@@ -696,80 +530,17 @@
   }
   function multiLineSVG(lines, opts) {
     opts = opts || {};
-    var w = 540, h = 220, pad = { l: opts.ylabel ? 58 : 46, r: 30, t: 14, b: 26 };
-    var iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
-    var aX = [], aY = [];
-    lines.forEach(function (l) { l.data.forEach(function (p) { aX.push(p[0]); aY.push(p[1]); }); });
-    if (!aX.length) return "";
-    var minX = Math.min.apply(null, aX), maxX = Math.max.apply(null, aX);
-    var minY = Math.min.apply(null, aY), maxY = Math.max.apply(null, aY);
-    if (opts.y0) { minY = Math.min(minY, 0); maxY = Math.max(maxY, 0); }
-    // eixo Y "nice": passo arredondado + bounds alinhados -> gridlines + labels legíveis (estilo referência)
-    var step = niceNum((maxY - minY) / 4 || 1, true);
-    minY = Math.floor(minY / step) * step; maxY = Math.ceil(maxY / step) * step;
-    if (maxY === minY) maxY = minY + step;
-    var rX = (maxX - minX) || 1, rY = (maxY - minY) || 1;
-    var X = function (x) { return pad.l + (x - minX) / rX * iw; };
-    var Y = function (y) { return pad.t + ih - (y - minY) / rY * ih; };
-    var yf = opts.yfmt || function (v) { return Math.round(v); };
-    var xlab = opts.xlabel || function (x) { return "'" + String(x).slice(2); };
-    // gridlines horizontais + labels do eixo Y (linha do zero mais escura)
-    var grid = "";
-    for (var t = minY; t <= maxY + step * 1e-6; t += step) {
-      var gy = Y(t).toFixed(1);
-      grid += '<line x1="' + pad.l + '" x2="' + (w - pad.r) + '" y1="' + gy + '" y2="' + gy + '" stroke="' + (Math.abs(t) < step * 1e-6 ? "#cbd5e1" : "#eef1f4") + '"/>' +
-        '<text x="' + (pad.l - 5) + '" y="' + (Y(t) + 3).toFixed(1) + '" text-anchor="end" font-size="9" fill="#94a3b8">' + yf(t) + "</text>";
-    }
-    var cy = (pad.t + ih / 2).toFixed(1);
-    var ytitle = opts.ylabel ? '<text x="12" y="' + cy + '" text-anchor="middle" font-size="9" fill="#94a3b8" transform="rotate(-90 12 ' + cy + ')">' + opts.ylabel + "</text>" : "";
-    var polys = lines.map(function (l) {
-      var pts = l.data.map(function (p) { return X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1); }).join(" ");
-      var line = '<polyline fill="none" stroke="' + l.color + '" stroke-width="1.8" ' + (l.dashed ? 'stroke-dasharray="5 4" ' : "") + 'points="' + pts + '"/>';
-      var dots = l.data.map(function (p) {
-        var tip = l.label + " · " + xlab(p[0]) + ": " + yf(p[1]);
-        return '<circle class="ml-dot" cx="' + X(p[0]).toFixed(1) + '" cy="' + Y(p[1]).toFixed(1) + '" r="3" fill="' + l.color + '" data-eqtip="' + tip + '"/>';
-      }).join("");
-      var lp = l.data[l.data.length - 1];   // rótulo de valor no ponto final (estilo referência)
-      var endlab = lp ? '<text x="' + (X(lp[0]) + 4).toFixed(1) + '" y="' + (Y(lp[1]) + 3).toFixed(1) + '" font-size="9.5" font-weight="700" fill="' + l.color + '">' + yf(lp[1]) + "</text>" : "";
-      return line + dots + endlab;
-    }).join("");
-    var xs = opts.xs || [minX, Math.round((minX + maxX) / 2), maxX];
-    var xl = xs.map(function (x) { return '<text x="' + X(x).toFixed(1) + '" y="' + (h - 8) + '" text-anchor="middle" font-size="9" fill="#94a3b8">' + xlab(x) + "</text>"; }).join("");
-    var legend = lines.map(function (l) {
-      return '<span class="ml-leg"><span class="ml-sw" style="background:' + l.color + (l.dashed ? ";opacity:.55" : "") + '"></span>' + l.label + "</span>";
-    }).join("");
-    return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%">' + grid + ytitle + polys + xl + "</svg><div class=\"ml-legend\">" + legend + "</div>";
+    lines = lines.filter(function (l) { return l.data && l.data.length; });
+    if (!lines.length) return "";
+    return ICV2.slot("lines", { lines: lines, y0: opts.y0, yfmt: opts.yfmt || function (v) { return Math.round(v); },
+      xlabel: opts.xlabel || function (x) { return "'" + String(x).slice(2); } });
   }
 
   function segTrendComp(c) {
     var years = c.years, series = c.series;
-    var totals = years.map(function (_, i) { return series.reduce(function (a, s) { return a + s.values[i]; }, 0); });
-    var maxT = Math.max.apply(null, totals) * 1.1 || 1;
-    var w = 540, h = 240, pad = { l: 40, r: 10, t: 14, b: 24 }, iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
-    var bw = iw / years.length;
-    var bars = years.map(function (yr, i) {
-      var x = pad.l + i * bw + bw * 0.18, bwid = bw * 0.64, yacc = pad.t + ih, cells = "";
-      series.forEach(function (s) {
-        var bh = s.values[i] / maxT * ih; yacc -= bh;
-        var tip = "FY" + String(yr).slice(2) + " · " + s.label + ": $" + s.values[i].toFixed(1) + "B";
-        cells += '<rect class="sb-seg" x="' + x.toFixed(1) + '" y="' + yacc.toFixed(1) + '" width="' + bwid.toFixed(1) + '" height="' + bh.toFixed(1) + '" fill="' + s.color + '" data-eqtip="' + tip + '"/>';
-      });
-      cells += '<text x="' + (x + bwid / 2).toFixed(1) + '" y="' + (h - 8) + '" text-anchor="middle" font-size="9" fill="#94a3b8">FY' + String(yr).slice(2) + "</text>";
-      return cells;
-    }).join("");
-    var yl = '<text x="4" y="' + (pad.t + 6) + '" font-size="9" fill="#94a3b8">$' + Math.round(maxT) + "B</text>";
-    var stacked = '<svg viewBox="0 0 ' + w + " " + h + '" width="100%">' + bars + yl + "</svg>";
-    var legend = series.map(function (s) { return '<span class="ml-leg"><span class="ml-sw" style="background:' + s.color + '"></span>' + s.label + "</span>"; }).join("");
-    var lines = series.map(function (s) {
-      var data = [];
-      for (var i = 1; i < years.length; i++) { if (s.values[i - 1] > 0) data.push([parseInt(years[i], 10), (s.values[i] / s.values[i - 1] - 1) * 100]); }
-      return { label: s.label, color: s.color, data: data };
-    });
-    var xsY = years.slice(1).map(function (y) { return parseInt(y, 10); });
-    var fyLab = function (x) { return "FY" + String(x).slice(2); };
-    var yoy = multiLineSVG(lines, { yfmt: function (v) { return Math.round(v) + "%"; }, y0: true, xs: xsY, xlabel: fyLab });
-    return '<div class="ic-card"><div class="ic-card-title">' + (c.title || "Revenue by segment") + "</div>" + stacked +
-      '<div class="ml-legend">' + legend + "</div>" + srcNote(c) + "</div>";
+    var spec = { labels: years.map(function (y) { return "FY" + String(y).slice(2); }), fmt: ICV2.fmt.money(c.cur || "$"),
+      series: series.map(function (x) { return { label: x.label, color: x.color, values: x.values }; }) };
+    return '<div class="ic-card"><div class="ic-card-title">' + (c.title || "Revenue by segment") + "</div>" + ICV2.slot("stack", spec) + srcNote(c) + "</div>";
   }
 
   function icBarsComp(c) {
@@ -815,7 +586,8 @@
 
   var CAT_COLOR = { FOUNDING: "#1E3A5F", GOVERNANCE: "#f59e0b", PRODUCT: "#16a34a", "M&A": "#1b3454", REGULATORY: "#dc2626" };
   function timelineComp(c) {
-    var rows = c.items.map(function (it) {
+    var items = c.items || (c.events || []).map(function (e) { return { year: e.year, cat: e.cat || "", title: e.label || e.title || "", desc: e.sub || e.desc || "", impl: e.impl }; });
+    var rows = items.map(function (it) {
       var col = CAT_COLOR[it.cat] || "#1b3454";
       return '<div class="tl-item">' +
         '<div class="tl-dot" style="border-color:' + col + '"></div>' +

@@ -1,0 +1,42 @@
+/* FOX Hub v2 — design tokens (fonte única de cor, tipo e espaço).
+   Unifica os 3 "navy" que existiam (PE #1E3A5F, 13F #031b41, Cloud #1F1F87).
+   Gold = cor de destaque (indicador ativo, filetes, selos) — nunca texto corrido (contraste baixo em branco). */
+:root {
+  /* marca */
+  --fx-navy-900: #0B1F3A;     /* top-bar, títulos fortes */
+  --fx-navy-700: #1E3A5F;     /* navy histórico do Project Equity (continuidade) */
+  --fx-navy-500: #34557F;
+  --fx-navy-100: #E6ECF4;
+  --fx-gold-500: #C29A3E;     /* destaque */
+  --fx-gold-300: #E2C98A;
+  --fx-gold-50:  #FBF6EA;
+
+  /* neutros */
+  --fx-ink:    #1B2030;
+  --fx-ink-2:  #4A5163;
+  --fx-muted:  #7A8194;
+  --fx-line:   #E4E7EE;
+  --fx-line-2: #EEF0F5;
+  --fx-bg:     #F5F6F9;
+  --fx-card:   #FFFFFF;
+
+  /* semântica (mesmas do heatmap/IC atuais → leitura consistente) */
+  --fx-pos: #1A7F37;
+  --fx-neg: #B42318;
+  --fx-warn: #B45309;
+  --fx-link: #2855A8;
+
+  /* paleta categórica validada (Cloud Monitor) */
+  --fx-c-aws: #D9731F; --fx-c-azure: #2F6FDB; --fx-c-gcp: #159A68; --fx-c-oracle: #B8367A;
+
+  /* tipografia — fonte de sistema (sem webfont: nada a instalar) */
+  --fx-font: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+  --fx-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --fx-fs-xs: 11px; --fx-fs-sm: 12.5px; --fx-fs-md: 14px; --fx-fs-lg: 17px; --fx-fs-xl: 22px; --fx-fs-2xl: 28px;
+
+  /* espaço / forma */
+  --fx-s1: 4px; --fx-s2: 8px; --fx-s3: 12px; --fx-s4: 16px; --fx-s5: 24px; --fx-s6: 32px;
+  --fx-r-sm: 6px; --fx-r-md: 10px; --fx-r-lg: 14px;
+  --fx-shadow: 0 1px 2px rgba(11, 31, 58, .06), 0 2px 8px rgba(11, 31, 58, .05);
+  --fx-topbar-h: 56px; --fx-side-w: 252px;
+}

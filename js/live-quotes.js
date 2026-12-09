@@ -18,9 +18,10 @@
   var CFG = {
     base: "https://financialmodelingprep.com/stable",
     key: "",
-    pollSecs: 45,          // nosso tier FMP nao aceita lista com virgula (402) -> chamadas single em rodizio
+    pollSecs: 120,         // nosso tier FMP nao aceita lista com virgula (402) -> chamadas single em rodizio
     coreSet: { AAPL: 1, MSFT: 1, GOOGL: 1, AMZN: 1, NVDA: 1, META: 1, TSLA: 1, TSM: 1 },
-    rotN: 8                // além do core, 8 tickers por tick em round-robin (universo inteiro a cada ~4-5 min)
+    rotN: 5                // 5 rotativos por tick (120s) + core. SÓ busca em PREGÃO (07-Ago: cota FMP é
+                           // janela móvel 24h — poll fora de pregão só cobre equities = desperdício puro)
   };
   try {
     if (window.FMP_LIVE && window.FMP_LIVE.key) {
@@ -28,9 +29,14 @@
       if (window.FMP_LIVE.base) CFG.base = window.FMP_LIVE.base;
       if (window.FMP_LIVE.pollSecs) CFG.pollSecs = window.FMP_LIVE.pollSecs;
     }
+    // ponte local do Terminal Bloomberg (bbg_live_server.py) — só existe no site LOCAL
+    // (window.FMP_LIVE vem do live_config.js gitignored; público nem tenta localhost)
+    if (window.FMP_LIVE) {
+      CFG.bridge = window.FMP_LIVE.bridge || "http://127.0.0.1:8195";
+    }
   } catch (e) {}
 
-  var STATE = { on: false, quotes: {}, ts: null, timer: null, anchors: null, tick: 0 };
+  var STATE = { on: false, quotes: {}, ts: null, timer: null, anchors: null, tick: 0, src: null };
 
   function baked() {
     var H = window.EQ_HOME || {};
@@ -107,13 +113,45 @@
     return out;
   }
 
+  // tickers extras (só local, de um arquivo que não é publicado) — só a ponte BBG
+  // busca (batch sem cota); o FMP fica no universo da Home p/ não queimar a janela de 24h
+  function bookSyms() {
+    var out = [];
+    try {
+      var P2 = window.EQ_PORTFOLIO;
+      if (!P2 || !P2.dates || !P2.dates.length) return out;
+      var b = P2.books[P2.dates[P2.dates.length - 1]];
+      (b.positions || []).forEach(function (p) {
+        if (p.section !== "CASH" && /^[A-Z]{1,6}$/.test(p.asset)) out.push(p.asset);
+      });
+    } catch (e) {}
+    return out;
+  }
+  function bridgeSyms() {
+    var seen = {}, out = [];
+    symList().concat(BENCH).concat(bookSyms()).forEach(function (t) {
+      if (!seen[t]) { seen[t] = 1; out.push(t); }
+    });
+    return out;
+  }
+
+  // benchmarks intraday p/ o Portfolio Live (SPX via "SPX Index" na ponte BBG / ^GSPC no FMP)
+  var BENCH = ["SPX", "ACWI"];
+  var FMP_SYM = { SPX: "^GSPC" };
+
   function parseOne(j) {
     var it = Array.isArray(j) ? j[0] : j;
     if (!it || !it.symbol || it.price == null) return null;
     var pct = (it.changePercentage != null) ? it.changePercentage
       : (it.changesPercentage != null) ? it.changesPercentage
       : (it.change != null && it.previousClose > 0) ? it.change / it.previousClose * 100 : null;
-    return { sym: String(it.symbol).toUpperCase(), price: it.price, chgPct: (pct != null ? +pct : null) };
+    // Δ absoluto do dia (para o P&L intradiário do Portfolio LIVE: qty × chg)
+    var chg = (it.change != null) ? +it.change
+      : (it.previousClose > 0) ? it.price - it.previousClose
+      : (pct != null) ? it.price * (+pct) / (100 + (+pct)) : null;
+    var sym = String(it.symbol).toUpperCase();
+    if (sym === "^GSPC") sym = "SPX";
+    return { sym: sym, price: it.price, chgPct: (pct != null ? +pct : null), chg: chg };
   }
 
   var _rot = 0;
@@ -130,12 +168,21 @@
     return out;
   }
 
-  function fetchNow() {
+  function commit(got) {
+    if (!got) return;                            // nada veio → mantém baked/último bom
+    STATE.on = true;
+    STATE.ts = Date.now();
+    if (typeof window.renderHomeTable === "function") window.renderHomeTable();
+    if (typeof window.renderPortfolioLive === "function") window.renderPortfolioLive();
+    updateBadge();
+  }
+
+  function fetchFmp() {
     if (!CFG.key || typeof fetch !== "function") return;
-    var syms = tickSyms();
+    var syms = tickSyms().concat(BENCH);
     if (!syms.length) return;
     var jobs = syms.map(function (t) {
-      var url = CFG.base + "/quote?symbol=" + encodeURIComponent(t) + "&apikey=" + CFG.key;
+      var url = CFG.base + "/quote?symbol=" + encodeURIComponent(FMP_SYM[t] || t) + "&apikey=" + CFG.key;
       return fetch(url, { cache: "no-store" })
         .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
         .then(parseOne)
@@ -144,14 +191,37 @@
     Promise.all(jobs).then(function (res) {
       var got = 0;
       res.forEach(function (q) {
-        if (q) { STATE.quotes[q.sym] = { price: q.price, chgPct: q.chgPct }; got++; }
+        if (q) { STATE.quotes[q.sym] = { price: q.price, chgPct: q.chgPct, chg: q.chg }; got++; }
       });
-      if (!got) return;                          // nada veio → mantém baked/último bom
-      STATE.on = true;
-      STATE.ts = Date.now();
-      if (typeof window.renderHomeTable === "function") window.renderHomeTable();
-      updateBadge();
+      if (got) STATE.src = "FMP";
+      commit(got);
     });
+  }
+
+  function fetchNow() {
+    if (typeof fetch !== "function") return;
+    // 1º a ponte do Terminal Bloomberg (batch, sem cota, real-time); 2º o FMP (rotação)
+    if (CFG.bridge) {
+      fetch(CFG.bridge + "/quotes?symbols=" + encodeURIComponent(bridgeSyms().join(",")), { cache: "no-store" })
+        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(function (list) {
+          if (!Array.isArray(list) || !list.length) throw new Error("vazio");
+          var got = 0;
+          list.forEach(function (j) {
+            var q = parseOne(j);
+            if (q) { STATE.quotes[q.sym] = { price: q.price, chgPct: q.chgPct, chg: q.chg }; got++; }
+          });
+          if (!got) throw new Error("sem parse");
+          STATE.src = (list[0] && list[0].src) || "BBG";      // ponte BBG local ou proxy Yahoo ("YF")
+          commit(got);
+        })
+        .catch(function () {                     // ponte parada / Terminal deslogado → FMP
+          if (STATE.src === "BBG") STATE.src = null;
+          fetchFmp();
+        });
+    } else {
+      fetchFmp();
+    }
   }
 
   function updateBadge() {
@@ -159,7 +229,7 @@
     if (!el) return;
     if (STATE.on && STATE.ts) {
       var t = new Date(STATE.ts);
-      el.innerHTML = ' · <span style="color:#2563EB">●</span> live ' + t.toTimeString().slice(0, 8) +
+      el.innerHTML = ' · <span style="color:#2563EB">●</span> live' + (STATE.src === "BBG" ? " <b>BBG</b>" : "") + " " + t.toTimeString().slice(0, 8) +
         (sessionOpen() ? "" : ' <span style="color:#9CA3AF">(US closed)</span>');
     } else if (CFG.key) {
       el.innerHTML = ' · <span style="color:#9CA3AF">○ connecting…</span>';
@@ -169,7 +239,7 @@
   }
 
   function start() {
-    if (!CFG.key || typeof fetch !== "function") { STATE.on = false; return; }
+    if ((!CFG.key && !CFG.bridge) || typeof fetch !== "function") { STATE.on = false; return; }
     stop();
     updateBadge();
     fetchNow();                                  // um pull imediato (fora de pregão: último print)
@@ -177,12 +247,17 @@
     // cadência: 30s em pregão; fora, 1 a cada 4 ticks (120s) — e nunca em aba escondida
     STATE.timer = setInterval(function () {
       STATE.tick++;
-      var due = sessionOpen() || (STATE.tick % 4 === 0);
+      // SÓ em pregão US: nosso universo é 100% equity — fora de sessão o preço não muda
+      // e o poll queimava a cota móvel de 24h do FMP de madrugada (lição de 07-Ago).
+      // EXCEÇÃO: enquanto a 1ª cotação não chegou (cota 429 / rede no load), re-tenta
+      // 1x a cada 4 ticks (~8 min) mesmo fora de pregão — senão fica preso em "conectando".
+      var due = sessionOpen() || (!STATE.on && STATE.tick % 4 === 0);
       if (due && visible()) fetchNow();
+      else updateBadge();
     }, CFG.pollSecs * 1000);
     try {
       document.addEventListener("visibilitychange", function () {
-        if (visible() && CFG.key) fetchNow();
+        if (visible() && (CFG.key || CFG.bridge)) fetchNow();
       });
     } catch (e) {}
   }
@@ -193,7 +268,7 @@
     overlay: overlay, derive: derive,
     start: start, stop: stop, fetchNow: fetchNow,
     sessionOpen: sessionOpen,
-    enabled: function () { return !!CFG.key; }
+    enabled: function () { return !!(CFG.key || CFG.bridge); }
   };
 
   // auto-start depois do load (dados da home já carregados)

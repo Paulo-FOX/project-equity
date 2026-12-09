@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>FOX Hub</title>
+<!-- styles.css da v1: os renderers reaproveitados (IC, ER, Overview, Tracker…) dependem das classes dele -->
+<link rel="stylesheet" href="../css/styles.css">
+<link rel="stylesheet" href="./css/tokens.css">
+<link rel="stylesheet" href="./css/hub.css">
+<!-- HUB v2. Entrada mínima: casca + manifest + home. Todo o resto (dados por ticker,
+     renderers, Plotly) entra sob demanda via EQ.load(). Os builders continuam gravando ../data/*.js. -->
+<script src="./js/loader.js"></script>
+<script src="../data/manifest.js"></script>
+<script src="../data/home.js"></script>
+<script src="./js/router.js"></script>
+<script src="./js/components.js"></script>
+<script src="./js/hub.js"></script>
+<script src="./js/views/home.js"></script>
+<script src="./js/views/company.js"></script>
+<script src="./js/views/tracker.js"></script>
+<script src="./js/views/industries.js"></script>
+<script src="./js/views/themes.js"></script>
+<script src="./js/views/calendar.js"></script>
+<script src="./js/views/aistack.js"></script>
+<script src="./js/views/charts.js"></script>
+<script src="./js/views/returns.js"></script>
+<script src="./js/views/cloud.js"></script>
+<script src="./js/views/f13.js"></script>
+</head>
+<body class="fx">
+<header class="fx-top">
+  <a class="fx-brand" href="#/home"><img src="../assets/fox-logo-light.svg" alt="FOX Investimentos"><b>Project Equity</b><span>HUB v2</span></a>
+  <nav class="fx-nav" id="fx-nav"></nav>
+  <div class="fx-top-r"><span id="fx-asof"></span><a href="../v1.html" title="Versão anterior">v1</a></div>
+</header>
+<div id="fx-root"></div>
+<div id="report-overlay" class="report-overlay" style="display:none"></div>
+<script>EQ.hub.start();</script>
+</body>
+</html>

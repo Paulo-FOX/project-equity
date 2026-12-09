@@ -64,13 +64,15 @@ function validSlice(arr,start){return arr.slice(start).map(r1)}
 function yoySlice(arr,start){return yoy(arr).slice(start).map(r1)}
 
 const PLOTLY_BASE = {
-  paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'#F9FAFB',
-  margin:{t:28,b:55,l:52,r:16},
-  font:{family:'-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif',size:10,color:'#374151'},
-  legend:{orientation:'h',y:-0.25,font:{size:9}},
-  xaxis:{showgrid:false,tickfont:{size:8.5}},
-  yaxis:{gridcolor:'#E5E7EB',gridwidth:.5,zeroline:false,tickfont:{size:9}},
-  hoverlabel:{bgcolor:'#1E3A5F',bordercolor:'#1E3A5F',font:{color:'#fff',size:11}},
+  // visual v2 (nov/2026) — mesmo padrao do FOX Cloud Monitor / Industries: fonte de leitura, legenda no topo,
+  // grade leve, sem fundo cinza. O acabamento por eixo/trace e feito em applyV2Style() na hora do plot.
+  paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',
+  margin:{t:44,b:44,l:58,r:24},
+  font:{family:"'Segoe UI',Inter,system-ui,-apple-system,sans-serif",size:13,color:'#1B2030'},
+  legend:{orientation:'h',x:0,xanchor:'left',y:1.02,yanchor:'bottom',font:{size:13,color:'#5B6172'},itemsizing:'constant'},
+  xaxis:{showgrid:false,tickfont:{size:12.5,color:'#5B6172'},showline:true,linecolor:'#C9CDD8'},
+  yaxis:{gridcolor:'#E9EBF2',gridwidth:1,zeroline:false,tickfont:{size:12.5,color:'#5B6172'}},
+  hoverlabel:{bgcolor:'#14161E',bordercolor:'#14161E',font:{color:'#fff',size:13}},
 };
 // IMPORTANT: clone PLOTLY_BASE's nested objects (xaxis/yaxis/margin/font/legend/hoverlabel) per call.
 // A shallow Object.assign would share the SAME xaxis object across every chart; Plotly writes computed
@@ -189,7 +191,7 @@ function applyChartLabels(traces, layout){
           (Array.isArray(t.y)?t.y:[]).forEach((v,i)=>{ const k = String(xs[i]); if(!(k in tot)){ order.push({k, x:xs[i]}); tot[k]=0; } if(typeof v==='number'&&isFinite(v)&&v>0) tot[k]+=v; }); });
         const sx=[], sy=[], st=[];
         order.forEach(o => { if(tot[o.k] > 0){ sx.push(o.x); sy.push(tot[o.k]); st.push(fmt(tot[o.k])); } });
-        if(sx.length) traces.push({x:sx, y:sy, text:st, type:'scatter', mode:'text', textposition:'top center', textfont:{size:9, color:'#1F2937'}, cliponaxis:false, showlegend:false, hoverinfo:'skip', meta:'__totalLabel'});
+        if(sx.length) traces.push({x:sx, y:sy, text:st, type:'scatter', mode:'text', textposition:'top center', textfont:{size:12, color:'#1B2030'}, cliponaxis:false, showlegend:false, hoverinfo:'skip', meta:'__totalLabel'});
       }
     } else {
       bars.forEach(t => {
@@ -197,28 +199,28 @@ function applyChartLabels(traces, layout){
         const fmt = fmtFor(t.yaxis === 'y2' ? 'yaxis2' : 'yaxis');
         t.text = (Array.isArray(t.y)?t.y:[]).map(fmt);
         t.textposition = 'outside'; t.cliponaxis = false;
-        t.textfont = Object.assign({size:9, color:'#1F2937'}, t.textfont || {});
+        t.textfont = Object.assign({size:12, color:'#1B2030'}, t.textfont || {});
       });
     }
   }
   // ── LINES / SCATTER: endpoints + peak + trough ──
   traces.forEach(t => {
-    if(!isLine(t) || t.text != null || isRef(t)) return;
+    if(!isLine(t) || t.text != null || isRef(t) || t.stackgroup) return;   // area empilhada: rotulo de fim se sobrepoe (o hover mostra)
     const y = Array.isArray(t.y) ? t.y : [];
     const live = y.map((v,i)=> (typeof v==='number'&&isFinite(v))?i:-1).filter(i=>i>=0);
     if(live.length < 2) return;
     const firstI = live[0], lastI = live[live.length-1];
     let maxI = firstI, minI = firstI;
     live.forEach(i => { if(y[i] > y[maxI]) maxI = i; if(y[i] < y[minI]) minI = i; });
-    const mark = new Set([firstI, lastI, maxI, minI]);
+    const mark = new Set([lastI]);   // v2: rotulo direto so no fim da linha (o resto fica no hover)
     const fmt = fmtFor(t.yaxis === 'y2' ? 'yaxis2' : 'yaxis');
     t.text = y.map((v,i)=> mark.has(i) ? fmt(v) : '');
     // EDGE labels must aim INWARD or they clip on the plot boundary (Gui: "can't see the extreme left
     // and right ones"): the FIRST point (left edge) → text to the RIGHT; the LAST point (right edge) →
     // text to the LEFT; peak/trough → above. Per-point textposition array + cliponaxis:false.
-    t.textposition = y.map((v,i)=> i===firstI ? 'middle right' : (i===lastI ? 'middle left' : 'top center'));
+    t.textposition = y.map((v,i)=> i===lastI ? 'top center' : 'top center');
     t.cliponaxis = false;
-    t.textfont = Object.assign({size:9, color:'#1F2937'}, t.textfont || {});
+    t.textfont = Object.assign({size:12, color:'#1B2030'}, t.textfont || {});
     t.mode = (typeof t.mode === 'string' && t.mode) ? (/text/.test(t.mode) ? t.mode : t.mode + '+text') : 'lines+markers+text';
   });
   return layout;
@@ -261,4 +263,70 @@ function clipNullEdges(traces){
       return nt;
     });
   }catch(e){ return traces; }
+}
+
+// ── Visual v2 (nov/2026, Paulo: "graficos modernos, clean, boa leitura — todos iguais") ──
+// Aplicado a TODO grafico do IC na hora do plot (_plotOne). Nao muda dado nem cor de serie: so tipografia,
+// grade, legenda, hover, espessura de linha e cantos das barras. Layouts por grafico que substituem o
+// yaxis/xaxis inteiro (mkLayout faz merge raso) recebem aqui o acabamento de volta, eixo a eixo.
+function applyV2Style(traces, layout){
+  if(!layout) return layout;
+  // UM eixo so: barras (y) + uma linha no y2 (YoY/%) -> a linha vira a 2a linha do rotulo de cada barra
+  try{
+    const y2 = (traces||[]).filter(t => t && t.yaxis === 'y2' && t.type !== 'bar');
+    const barsY = (traces||[]).filter(t => t && t.type === 'bar' && (t.yaxis || 'y') === 'y');
+    if(y2.length === 1 && layout.yaxis2 && barsY.length){
+      const L = y2[0], nm = String(L.name || ''), growth = /yoy|growth|y\/y|%/i.test(nm);
+      const tot = traces.find(t => t && t.meta === '__totalLabel');
+      const target = tot || (barsY.length === 1 ? barsY[0] : null);
+      if(target){
+        const byX = {}; (L.x||[]).forEach((x,i) => { byX[String(x)] = L.y[i]; });
+        const fmt = v => (growth && v > 0 ? '+' : '') + (Math.abs(v) < 10 && v % 1 ? v.toFixed(1) : Math.round(v)) + (growth || /%/.test(nm) ? '%' : '');
+        const old = Array.isArray(target.text) ? target.text : [];
+        target.text = (target.x||[]).map((x,i) => {
+          const v = byX[String(x)], base = old[i] || '';
+          if(typeof v !== 'number' || !isFinite(v)) return base;
+          const col = growth ? (v >= 0 ? '#1A7F37' : '#B42318') : '#5B6172';
+          return (base ? base + '<br>' : '') + '<span style="color:' + col + '">' + fmt(v) + '</span>';
+        });
+        if(target.type === 'bar'){ target.textposition = 'outside'; target.cliponaxis = false; }
+        else { target.mode = 'text'; target.textposition = 'top center'; }
+        traces.splice(traces.indexOf(L), 1);
+        delete layout.yaxis2;
+        if(layout.yaxis && Array.isArray(layout.yaxis.range)) layout.yaxis.range = [layout.yaxis.range[0], layout.yaxis.range[1] * 1.14];
+        layout.annotations = (layout.annotations || []).concat([{xref:'paper', yref:'paper', x:1, y:1.02, xanchor:'right', yanchor:'bottom',
+          showarrow:false, text:'2nd label line: ' + nm, font:{size:12, color:'#8A90A2'}}]);
+      }
+    }
+  }catch(e){}
+  const pie = Array.isArray(traces) && traces.some(t => t && (t.type==='pie' || t.type==='indicator'));
+  layout.font = Object.assign({}, PLOTLY_BASE.font, layout.font && layout.font.size > 13 ? layout.font : {});
+  layout.paper_bgcolor = 'rgba(0,0,0,0)'; layout.plot_bgcolor = 'rgba(0,0,0,0)';
+  layout.hoverlabel = Object.assign({}, PLOTLY_BASE.hoverlabel);
+  if(pie){ layout.height = Math.max(layout.height || 0, 340); return layout; }
+  layout.legend = Object.assign({}, PLOTLY_BASE.legend, {traceorder:(layout.legend && layout.legend.traceorder) || 'normal'});
+  const m = layout.margin || {};
+  layout.margin = {t:Math.max(m.t||0, 44), b:Math.max(m.b||0, 44), l:Math.max(m.l||0, 58), r:Math.max(m.r||0, layout.yaxis2 ? 58 : 24)};
+  layout.height = Math.max(layout.height || 0, 330);
+  Object.keys(layout).filter(k => /^[xy]axis\d*$/.test(k)).forEach(k => {
+    const ax = layout[k] || {}, isY = k[0] === 'y';
+    ax.tickfont = Object.assign({size:12.5, color:'#5B6172'}, ax.tickfont && ax.tickfont.size > 12.5 ? ax.tickfont : {});
+    if(ax.title){ const tt = typeof ax.title === 'string' ? {text:ax.title} : Object.assign({}, ax.title);
+      tt.font = {size:12.5, color:'#5B6172'}; ax.title = tt; }
+    if(isY){ if(ax.gridcolor !== 'transparent') ax.gridcolor = '#E9EBF2'; ax.gridwidth = 1; ax.zeroline = false; ax.showline = false; }
+    else { ax.showgrid = false; ax.showline = true; ax.linecolor = '#C9CDD8'; ax.ticks = ''; }
+    layout[k] = ax;
+  });
+  if(!layout.xaxis){ layout.xaxis = Object.assign({}, PLOTLY_BASE.xaxis); }
+  const cart = (traces||[]).filter(t => t && t.meta !== '__totalLabel' && t.showlegend !== false);
+  if(cart.length > 1 && !layout.hovermode) layout.hovermode = 'x unified';
+  if(layout.barcornerradius == null) layout.barcornerradius = 3;
+  (traces||[]).forEach(t => {
+    if(!t) return;
+    const line = t.type === 'scatter' || (t.type == null && typeof t.mode === 'string');
+    if(line && t.line && !t.line.dash && !t.stackgroup) t.line = Object.assign({}, t.line, {width:Math.max(t.line.width||0, 2.6)});
+    if(line && typeof t.mode === 'string' && /markers/.test(t.mode)) t.marker = Object.assign({size:5}, t.marker||{}, {size:Math.min((t.marker&&t.marker.size)||5, 6)});
+    if(t.type === 'bar' && t.textfont) t.textfont = Object.assign({}, t.textfont, {size:Math.max(t.textfont.size||0, 12)});
+  });
+  return layout;
 }

@@ -1779,7 +1779,7 @@ function renderInvestmentCase(company){
     if(el._fullLayout){ try{ Plotly.Plots.resize(el); }catch(e){} return; }
     // clipNullEdges (utils.js, 2026-06-11): drop leading/trailing all-null year/quarter slots
     // so a 5-year series doesn't render on a 10-year axis with blank edges (interior gaps kept).
-    try{ const _tr = (typeof clipNullEdges === 'function') ? clipNullEdges(c.traces) : c.traces; Plotly.newPlot(c.elId, _tr, applyChartLabels(_tr, applyAutoYRange(_tr, c.layout||{})), {displayModeBar:false,responsive:true}); }catch(e){}
+    try{ const _tr = (typeof clipNullEdges === 'function') ? clipNullEdges(c.traces) : c.traces; const _ly = applyChartLabels(_tr, applyAutoYRange(_tr, c.layout||{})); if(typeof applyV2Style === 'function') applyV2Style(_tr, _ly); Plotly.newPlot(c.elId, _tr, _ly, {displayModeBar:false,responsive:true}); }catch(e){}
   };
   const _plotAllIfWidth = () => { if(_icC && _icC.offsetWidth > 0) chartsToRender.forEach(_plotOne); };
   // PRIMARY mechanism — lazy-plot each chart the moment it scrolls into view. This guarantees the div

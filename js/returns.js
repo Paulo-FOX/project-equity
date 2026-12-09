@@ -146,6 +146,7 @@
     body += "</tbody>";
 
     c.innerHTML = head +
+      '<div class="ic-sec-bar">Return Breakdown — Earnings × Re-rating × Capital Return</div>' +
       '<div class="table-wrap ret-table-wrap"><table class="ret-table">' + colgroup + ths + body + "</table></div>" +
       '<div class="ret-foot">Total return = split-adjusted price (history) + dividends. <b>Re-rating</b> uses <b>forward P/E (Bloomberg BEST_PE_RATIO)</b> where the estimate history covers the window — so <b>Earnings = forward (NTM consensus, non-GAAP)</b> growth, same method as the reference. For windows older than the available forward history, it falls back to <b>trailing net income (SEC EDGAR)</b>. <b>Net buybacks</b> = diluted-share change, split-adjusted. Components reconcile to Total exactly via log attribution. A couple of names with short forward history &amp; no clean trailing show total return only.</div>';
   };
