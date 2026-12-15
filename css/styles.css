@@ -1488,3 +1488,54 @@ svg [data-eqtip]{cursor:pointer}
 .sec-chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;color:var(--sc);background:color-mix(in srgb,var(--sc) 11%,transparent);white-space:nowrap}
 .prem{font-size:13px;font-weight:600}.prem-up{color:#9A3412}.prem-dn{color:#1D4ED8}
 .live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#16a34a;margin-right:5px;vertical-align:1px}
+
+/* ===== ER v5 — molde Victor (BTG), 10-Dez-2026 ===== */
+.er-v5 .v5-hero{margin:10px 0 6px}
+.er-v5 .v5-sub-hdr{font-size:12px;color:#475569;line-height:1.5;margin-bottom:8px}
+.er-v5 .v5-chips{display:flex;flex-wrap:wrap;gap:6px}
+.er-v5 .v5-chip{background:#eef2f7;color:#1e293b;border:1px solid #dbe3ee;border-radius:14px;padding:4px 10px;font-size:11.5px;line-height:1.35}
+.er-v5 .v5-chip-score{color:#fff;font-weight:800;border:none}
+.er-v5 .v5-verdict{border:1px solid #dbe3ee;border-radius:10px;padding:14px 16px;background:#fbfcfe;margin:12px 0}
+.er-v5 .v5-vflex{display:flex;gap:20px;align-items:flex-start}
+.er-v5 .v5-scorebox{min-width:150px;max-width:190px}
+.er-v5 .v5-score{font-size:40px;font-weight:800;line-height:1}
+.er-v5 .v5-score-line{font-size:11px;color:#64748b;margin-top:6px;line-height:1.35}
+.er-v5 .v5-vbody{font-size:13.5px;line-height:1.55}
+.er-v5 .v5-vbody p{margin:0 0 8px}
+.er-v5 .v5-tight{margin:4px 0 10px 18px;padding:0}
+.er-v5 .v5-tight li{margin:3px 0;line-height:1.5;font-size:13.5px}
+.er-v5 .v5-why{margin-top:8px}
+.er-v5 .v5-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 14px}
+.er-v5 .v5-kpi{border:1px solid #dbe3ee;border-radius:8px;padding:10px 12px;background:#fff}
+.er-v5 .v5-kl{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#64748b}
+.er-v5 .v5-kv{font-size:18px;font-weight:800;color:#1b3454;margin:3px 0}
+.er-v5 .v5-kd{font-size:11.5px;color:#475569;line-height:1.4}
+.er-v5 .pos,.er-v5 .er-pos{color:#1E7145;font-weight:700}
+.er-v5 .neg,.er-v5 .er-neg{color:#B3261E;font-weight:700}
+.er-v5 .v5-h3{font-weight:800;color:#1b3454;font-size:14.5px;margin:16px 0 6px}
+.er-v5 .v5-h4{font-weight:700;color:#1b3454;font-size:13.5px;margin:14px 0 4px;border-bottom:1px solid #e5eaf1;padding-bottom:3px}
+.er-v5 .v5-scroll{overflow-x:auto}
+.er-v5 .v5-tbl{font-size:12px;width:100%}
+.er-v5 .v5-tbl caption{caption-side:top;text-align:left;font-size:11px;color:#64748b;padding:0 0 6px;line-height:1.4}
+.er-v5 .v5-tbl th.v5-fox,.er-v5 .v5-tbl td.v5-fox{background:#eef4ff}
+.er-v5 .v5-tbl td.v5-metric{font-weight:600;white-space:nowrap}
+.er-v5 .v5-tbl td.v5-txt{font-size:11.5px;text-align:left;min-width:260px;line-height:1.4}
+.er-v5 .v5-tbl tr.v5-total td{border-top:2px solid #1b3454;font-weight:700}
+.er-v5 .v5-tbl .v5-sub{font-size:10px;color:#94a3b8;font-weight:400}
+.er-v5 .v5-read td{vertical-align:top;font-size:12px;line-height:1.45;text-align:left}
+.er-v5 .v5-legend{font-size:11px;color:#64748b;margin:4px 0 12px;line-height:1.45}
+.er-v5 .v5-pill{display:inline-block;border-radius:10px;padding:2px 8px;font-size:11px;font-weight:700;white-space:normal}
+.er-v5 .v5-pill-buy{background:#e5f4ea;color:#1E7145}
+.er-v5 .v5-pill-hold{background:#fbf3e2;color:#8a5a00}
+.er-v5 .v5-pill-sell{background:#fbeceb;color:#B3261E}
+.er-v5 .v5-pill-na{background:#eef2f7;color:#475569}
+.er-v5 .v5-flag{border-left:4px solid #B3801E;background:#fbf8f2;padding:8px 12px;margin:6px 0;font-size:12.5px;line-height:1.5;border-radius:4px}
+.er-v5 .v5-det{border:1px solid #dbe3ee;border-radius:8px;margin:8px 0;padding:6px 12px;background:#fff}
+.er-v5 .v5-det summary{cursor:pointer;font-weight:700;color:#1b3454;padding:4px 0}
+.er-v5 .v5-hide{display:none}
+@media (max-width:900px){.er-v5 .v5-kpis{grid-template-columns:repeat(2,1fr)}.er-v5 .v5-vflex{flex-direction:column}}
+@media print{.er-v5 .v5-det{border:none}.er-v5 details.v5-det>*{display:block}}
+.er-v5 .v5-tbl tr td.er-pos,.er-v5 .v5-tbl tr.er-sub td.er-pos{color:#1E7145;font-weight:700}
+.er-v5 .v5-tbl tr td.er-neg,.er-v5 .v5-tbl tr.er-sub td.er-neg{color:#B3261E;font-weight:700}
+.er-v5 .v5-tbl thead th.v5-fox{background:#2f5d94;color:#fff}
+.er-v5 .v5-tbl td.v5-fox{background:#eef4ff}

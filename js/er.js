@@ -507,6 +507,95 @@
       (b.note ? '<p class="er-bar-note">' + b.note + "</p>" : "") + "</div>";
   }
 
+  // ===== ER v5 — molde Victor Borba (BTG), aprovado 10-Dez-2026 =====
+  // Ordem: chips → 1 Sumário (nota X/10) → 2 Real vs estimativas → 3 Scorecard do preview → 4 Revisão FOX →
+  // 4b Sell-side (Gmail) → 5 Itens para debater → 6 Data flags → Apêndices (gráficos, call, histórico, tese) → Fontes.
+  function v5Cell(c, head, isFox) {
+    var s = c == null ? "—" : String(c);
+    var dcol = /^(Δ|vs|Guide vs|Real vs|FOX vs)/i.test(head || "");
+    var cls = [];
+    if (dcol && /^\+/.test(s)) cls.push("er-pos");
+    else if (dcol && /^[−-]\d/.test(s)) cls.push("er-neg");
+    if (isFox) cls.push("v5-fox");
+    return "<td class='num" + (cls.length ? " " + cls.join(" ") : "") + "'>" + s + "</td>";
+  }
+  function v5Table(t) {
+    if (!t || !t.rows || !t.rows.length) return "";
+    var fox = t.fox_cols || [];
+    var head = t.cols.map(function (c, i) { return "<th class='" + (i === 0 ? "" : "num") + (fox.indexOf(i) >= 0 ? " v5-fox" : "") + "'>" + c + "</th>"; }).join("");
+    var body = t.rows.map(function (r) {
+      var cells = Array.isArray(r) ? r : r.cells, total = !Array.isArray(r) && r.total;
+      var sub = String(cells[0]).indexOf("↳") === 0;
+      return "<tr class='" + (total ? "v5-total" : "") + (sub ? " er-sub" : "") + "'>" + cells.map(function (c, i) {
+        if (i === 0) return "<td class='v5-metric'>" + c + "</td>";
+        if (!Array.isArray(r) && r.cls && r.cls[i] === "v5-txt") return "<td class='v5-txt'>" + c + "</td>";
+        if (!Array.isArray(r) && r.cls && r.cls[i]) return "<td class='num " + r.cls[i] + "'>" + c + "</td>";
+        return v5Cell(c, t.cols[i], fox.indexOf(i) >= 0);
+      }).join("") + "</tr>";
+    }).join("");
+    return (t.title ? '<div class="v5-h3">' + t.title + "</div>" : "") +
+      '<div class="table-wrap v5-scroll"><table class="er-mtbl v5-tbl">' + (t.caption ? "<caption>" + t.caption + "</caption>" : "") +
+      "<thead><tr>" + head + "</tr></thead><tbody>" + body + "</tbody></table></div>" +
+      (t.legend_html ? '<div class="v5-legend">' + t.legend_html + "</div>" : "");
+  }
+  function v5List(arr, ordered) {
+    if (!arr || !arr.length) return "";
+    var tg = ordered ? "ol" : "ul";
+    return "<" + tg + " class='v5-tight'>" + arr.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</" + tg + ">";
+  }
+  function v5Html(d, ticker, parts) {
+    var v = d.v5;
+    var TONE = { positive: "#1E7145", negative: "#B3261E", mixed: "#1E3A5F", neutral: "#B3801E" };
+    var tc = TONE[v.verdict_tone || d.keymsg_tone] || "#1E3A5F";
+    var chips = (v.chips || []).map(function (c, i) { return '<span class="v5-chip' + (i === 0 ? " v5-chip-score" : "") + '"' + (i === 0 ? ' style="background:' + tc + '"' : "") + ">" + c + "</span>"; }).join("");
+    var head = '<div class="v5-hero"><div class="v5-sub-hdr">' + (v.subtitle_html || "") + '</div><div class="v5-chips">' + chips + "</div></div>";
+    var nav = '<div class="er-nav">' + [["#v5-s1", "1 · Sumário"], ["#v5-s2", "2 · Real vs estimativas"], ["#v5-s3", "3 · Scorecard"], ["#v5-s4", "4 · Revisão FOX"], ["#v5-s4b", "4b · Sell-side"], ["#v5-deb", "Debate"], ["#v5-flags", "Data flags"], ["#v5-app", "Apêndices"]]
+      .map(function (a) { return '<a class="er-nav-pill" href="' + a[0] + '">' + a[1] + "</a>"; }).join("") + "</div>";
+    // 1. Sumário executivo
+    var verdict = '<div class="v5-verdict" style="border-left:6px solid ' + tc + '"><div class="v5-vflex"><div class="v5-scorebox"><div class="v5-score" style="color:' + tc + '">' + (v.score != null ? v.score + "/10" : "—") + '</div><div class="v5-score-line">' + (v.score_line || "") + "</div></div>" +
+      '<div class="v5-vbody">' + (v.lead_html || "") + v5List(v.summary_bullets_html) + (v.why_not_10_html ? '<p class="v5-why"><b>Por que não 10:</b> ' + v5StripP(v.why_not_10_html) + "</p>" : "") + "</div></div></div>";
+    var kpis = (v.kpis || []).length ? '<div class="v5-kpis">' + v.kpis.map(function (k) { return '<div class="v5-kpi"><div class="v5-kl">' + k.l + '</div><div class="v5-kv">' + k.v + '</div><div class="v5-kd">' + (k.d || "") + "</div></div>"; }).join("") + "</div>" : "";
+    var s1 = bar("1 · Sumário executivo", "v5-s1") + verdict + kpis +
+      (v.happened_html && v.happened_html.length ? '<div class="v5-h4">O que de fato aconteceu</div>' + v5List(v.happened_html, true) : "") +
+      (v.revision_map_html ? '<div class="v5-h4">Mapa de revisões — FOX, buy-side, sell-side</div><div class="er-prose">' + v.revision_map_html + "</div>" : "") +
+      (v.comms_html ? '<div class="v5-h4">A leitura da comunicação</div><div class="er-prose">' + v.comms_html + "</div>" : "") +
+      (v.price_html ? '<div class="v5-h4">Reação de preço</div>' + barBox(d.bar && d.bar.reaction ? { reaction: d.bar.reaction } : null) + '<div class="er-prose">' + v.price_html + "</div>" : "");
+    // 2. Real vs estimativas
+    var s2 = bar("2 · Real vs estimativas", "v5-s2") + (v.actual_vs || []).map(v5Table).join("") +
+      (v.framework_html ? '<div class="v5-h3">O framework anual</div><div class="er-prose">' + v.framework_html + "</div>" : "") +
+      (parts.charts ? '<div class="v5-h3">Os gráficos — nível + YoY, com a banda do guide</div>' + parts.charts : "");
+    // 3. Scorecard
+    var sc = v.scorecard || {};
+    var PILL = { delivered: "v5-pill-buy", partial: "v5-pill-hold", missed: "v5-pill-sell", na: "v5-pill-na" };
+    var scT = (sc.rows || []).length ? '<div class="table-wrap v5-scroll"><table class="er-mtbl v5-tbl v5-read"><thead><tr><th>' + (sc.col_item || "O que o preview mandou observar") + "</th><th>O que esperávamos</th><th>O que veio</th><th>Veredito</th></tr></thead><tbody>" +
+      sc.rows.map(function (r) { return "<tr><td>" + v5StripP(r.item_html) + "</td><td>" + v5StripP(r.expected_html) + "</td><td>" + v5StripP(r.got_html) + "</td><td><span class='v5-pill " + (PILL[r.tone] || "v5-pill-na") + "'>" + r.verdict + "</span></td></tr>"; }).join("") + "</tbody></table></div>" : "";
+    var s3 = bar("3 · Scorecard do preview", "v5-s3") + (sc.lead_html ? '<div class="er-prose">' + sc.lead_html + "</div>" : "") + scT +
+      (sc.wrong_html ? '<div class="v5-h4">Onde a nossa leitura errou ou ficou incompleta</div><div class="er-prose">' + sc.wrong_html + "</div>" : "");
+    // 4. Revisão FOX
+    var rv = v.revision || {};
+    var s4 = bar("4 · Revisão do modelo FOX", "v5-s4") + (rv.lead_html ? '<div class="er-prose">' + rv.lead_html + "</div>" : "") +
+      (rv.tables || []).map(v5Table).join("") +
+      (rv.blocks || []).map(function (b) { return '<div class="v5-h4">' + b.h + '</div><div class="er-prose">' + b.html + "</div>"; }).join("");
+    // 4b. Sell-side
+    var ss = v.sellside || {}, st = ss.table;
+    var s4b = bar("4b · Sell-side depois do resultado", "v5-s4b") +
+      (st ? v5Table({ cols: st.cols, rows: st.rows, caption: "Notas de " + (ss.window || "") + " lidas no Gmail (corpo do e-mail). " + (st.units || "") + " Estimativa de terceiros, não é dado oficial. “—” = o e-mail não traz o número." }) : "") +
+      (ss.bullets_html ? '<div class="er-prose">' + ss.bullets_html + "</div>" : "") +
+      (st && st.others && st.others.length ? '<div class="v5-h4">Desks de vendas e buy-side</div>' + v5List(st.others.map(function (o) { return "<b>" + o.broker + "</b> (" + o.kind + "): " + (o.guide_read ? o.guide_read + " " : "") + (o.take || ""); })) : "") +
+      (st && st.source ? '<div class="v5-legend">Fonte: ' + st.source + "</div>" : "");
+    // 5. Debate · 6. Flags
+    var s5 = bar("5 · Itens para debater no comitê", "v5-deb") + v5List(v.debate_html, true);
+    var s6 = bar("6 · Data flags", "v5-flags") + (v.flags || []).map(function (f, i) { return '<div class="v5-flag"><b>' + (i + 1) + " · " + f.t + ".</b> " + v5StripP(f.html) + "</div>"; }).join("");
+    var app = bar("Apêndices", "v5-app") +
+      '<details class="v5-det"><summary>A · A call — prepared remarks, Q&amp;A e quotes</summary>' + (parts.call || "") + "</details>" +
+      '<details class="v5-det"><summary>B · Margens e financials (tabela + gráficos)</summary>' + (parts.margins || "") + "</details>" +
+      (parts.hist ? '<details class="v5-det"><summary>C · Histórico longo</summary>' + parts.hist + "</details>" : "") +
+      '<details class="v5-det" open><summary>D · Tese e monitoramento (vai para a wiki)</summary>' + (parts.thesis || "") + "</details>";
+    var src = '<div class="ic-src" style="margin-top:18px">FONTES — ' + (v.sources_html ? v5StripP(v.sources_html) : d.source) + "</div>";
+    return { head: head, nav: nav, main: s1 + s2 + s3 + s4 + s4b + s5 + s6 + app + src };
+  }
+  function v5StripP(h) { h = (h || "").trim(); return (h.indexOf("<p>") === 0 && h.lastIndexOf("</p>") === h.length - 4 && h.split("<p>").length === 2) ? h.slice(3, -4) : h; }
+
   window.renderER = function (ticker) {
     var d = ER[ticker];
     if (!d) return null;
@@ -673,6 +762,16 @@
     var nav = sec3b ? '<div class="er-nav">' + [["#er-s1", "Expectations"], ["#er-s2", "Operating"], ["#er-s3", "Margins"], ["#er-hist", "📊 Deep History"], ["#er-s4", "Guidance"], ["#er-s5", "Call"], ["#er-s6", "Thesis"]]
       .map(function (a) { return '<a class="er-nav-pill" href="' + a[0] + '">' + a[1] + "</a>"; }).join("") + "</div>" : "";
     var side = sideHtml(d, epx, emc, eev, h.fwd_pe);
+    if (d.v5) {   // ER v5 (molde Victor): esqueleto novo; gráficos/call/histórico/tese viram apoio
+      var V = v5Html(d, ticker, { charts: headCharts + (q ? goldSegCharts(q) : ""), call: sec5.replace(/ic-sec-bar/, "ic-sec-bar v5-hide"),
+        margins: mtbl + '<div class="er-prose">' + d.margins_html + "</div>" + finCharts, hist: sec3b, thesis: sec6.replace(/ic-sec-bar/, "ic-sec-bar v5-hide") });
+      var bannerV5 = '<div class="ic-banner"><h2>' + d.name + " (" + ticker + ") — " + d.quarter_label + " Earnings Review</h2>" +
+        '<div class="ic-thesis">' + d.reported + "</div></div>" + V.head +
+        '<div class="ic-statbox">Price <b>' + (epx != null ? "$" + epx.toFixed(2) : "—") + "</b> &nbsp;|&nbsp; Mkt Cap <b>" + fBig(emc) +
+        "</b> &nbsp;|&nbsp; EV <b>" + fBig(eev) + "</b> &nbsp;|&nbsp; Fwd P/E <b>" + (h.fwd_pe != null ? h.fwd_pe.toFixed(1) + "x" : "—") + "</b></div>";
+      return "<div class='er-tab er-v5'>" + printHeader + pdfBar + bannerV5 + V.nav +
+        "<div class='er-wrap'><div class='er-maincol'>" + V.main + "</div><aside class='er-side'><div class='er-side-in'>" + side + "</div></aside></div></div>";
+    }
     var main = sec1 + sec2 + sec3 + sec3b + sec4 + sec5 + sec6 + src;
     return "<div class='er-tab'>" + printHeader + pdfBar + banner + kpis + heat + nav +
       "<div class='er-wrap'><div class='er-maincol'>" + main + "</div><aside class='er-side'><div class='er-side-in'>" + side + "</div></aside></div></div>";
