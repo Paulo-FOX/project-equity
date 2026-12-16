@@ -66,6 +66,7 @@
     { id: "charts", label: "Charts" },
     { id: "returns", label: "Returns" },
     { id: "cloud", label: "Cloud" },
+    { id: "capex", label: "Capex" },
     { id: "13f", label: "13F" }
   ];
   EQ.tabs = {};   // id -> {mount(route, root)}
