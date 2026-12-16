@@ -22,7 +22,7 @@
   function n1(v) { return v == null ? "—" : v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
   function n0(v) { return v == null ? "—" : Math.round(v).toLocaleString("pt-BR"); }
   function card(id, title, sub, src, h) {
-    return '<fx-card title="' + esc(title) + '" sub="' + sub + '" source="' + esc(src) + '"><div id="' + id + '" style="height:' + (h || 330) + 'px"></div></fx-card>';
+    return '<fx-card title="' + esc(title) + '" sub="' + esc(sub) + '" source="' + esc(src) + '"><div id="' + id + '" style="height:' + (h || 330) + 'px"></div></fx-card>';
   }
   function kpi(label, value, sub) { return { label: label, value: value, sub: sub || [] }; }
 
@@ -34,10 +34,11 @@
         if (!D || !D.players) { box.innerHTML = EQ.ui.error("capex_data.js ausente — rodar market-data/build_capex.py"); return; }
         var Y = D.years, X = Y.map(yl), F = D.fubon, P = D.players;
         var i27 = Y.indexOf(2027), i28 = Y.indexOf(2028);
-        var g = F.gw, gi28 = g.years.indexOf(2028), cw = F.cowos_wafers, pk = F.packages, sc = F.scen2028;
+        var g = F ? F.gw : null, gi28 = g ? g.years.indexOf(2028) : -1, cw = F && F.cowos_wafers, pk = F && F.packages, sc = F && F.scen2028;
+        // site público: sem o bloco da Fubon (licenciado) → só capex, GW pelo custo FOX e revisões
         var big4 = function (i) { return P.filter(function (p) { return p.group === "Big-4"; }).reduce(function (s, p) { return s + (p.capex[i] || 0); }, 0); };
 
-        var html = '<div class="fx-ph"><div><h1>Capex de AI</h1><p>Quanto os compradores de AI gastam, quantos GW isso exige, se dá para ligar tudo e o que chega na TSMC (CoWoS e chips). As of ' + esc(D.as_of) +
+        var html = '<div class="fx-ph"><div><h1>Capex de AI</h1><p>' + (F ? 'Quanto os compradores de AI gastam, quantos GW isso exige, se dá para ligar tudo e o que chega na TSMC (CoWoS e chips).' : 'Quanto os compradores de AI gastam e quantos GW esse capex compra.') + ' As of ' + esc(D.as_of) +
           '. Realizado = filings via Bloomberg; 2026-28 = modelos FOX (Big-4) e consenso Bloomberg (demais) ' + EQ.ui.est() + '.</p></div></div>';
         html += '<div class="fx-kpis" id="cx-kpis"></div>';
         if (D.where) html += card("cx-where", "Onde estamos: capex 2028 contra os cenários da Fubon", "crescimento a/a do capex de 2028 · barras = cenários (Fubon + Hard-1 FOX) com o EPS 2028 da TSM vs Base · linhas = pool desta aba hoje " + EQ.ui.est(),
@@ -46,14 +47,16 @@
           "capex_history.json (snapshot diário do build_capex.py)", 300);
         html += card("cx-capex", "Capex por comprador", "US$ bi, ano-calendário · 2023-25 realizado, 2026-28 estimado", D.src.actual + " · " + D.src.fox + " · " + D.src.cons, 360);
         html += '<fx-card class="fx-gap" title="Tabela do capex" sub="US$ bi · A = realizado · FOX = modelo da casa · Cons. = consenso Bloomberg" source="' + esc(D.src.actual) + '"><div id="cx-tbl" style="overflow-x:auto"></div></fx-card>';
-        html += card("cx-gw", "GW: o que o capex exige vs o que dá para ligar", "GW por ano · barras = capex de cada player ÷ seu custo por GW (premissa FOX) · linhas = Fubon/Jefferies " + EQ.ui.est(),
-          D.src.gw + " · " + g.src, 360);
+        html += card("cx-gw", F ? "GW: o que o capex exige vs o que dá para ligar" : "GW que o capex compra", "GW por ano · barras = capex de cada player ÷ seu custo por GW (premissa FOX)" + (F ? " · linhas = Fubon/Jefferies " : " ") + EQ.ui.est(),
+          (D.src.gw || "Capex ÷ custo all-in por GW de cada player (premissa FOX)") + (F ? " · " + g.src : ""), 360);
         html += '<fx-card class="fx-gap" title="Custo por GW por player" sub="US$ bi por GW adicionado · premissa FOX" source="AI_Capex_Scenarios_v2.xlsx e modelos FOX"><div id="cx-cost" style="overflow-x:auto"></div></fx-card>';
+        if (F) {
         html += card("cx-cowos", "CoWoS da TSMC por cliente", "wafers por ano · 2028 = capacidade total (sem abertura por cliente) " + EQ.ui.est(), cw.src, 340);
         html += card("cx-cowosq", "Capacidade mensal de CoWoS (fim de ano)", "mil wafers/mês · 4T de cada ano " + EQ.ui.est(), F.cowos_q4_kwpm.src, 280);
         html += card("cx-chips", "Aceleradores: ASIC vs GPU", "mn de pacotes · ASIC = desenhado por hyperscaler; GPU = merchant (Nvidia/AMD) " + EQ.ui.est(), pk.src, 330);
         html += card("cx-scen", "2028 por cenário de capex de cloud", "Base US$2,1 tri · Soft US$1,8 tri · Hard US$1,44 tri (flat) " + EQ.ui.est(), sc.src, 300);
         html += card("cx-fub", "Cruzamento: nosso pool vs capex de cloud da Fubon", "US$ bi · os universos diferem (a Fubon acompanha uma cesta maior de cloud)", F.cloud_capex.src + " · pool = esta aba", 300);
+        }
         box.innerHTML = html;
 
         // KPIs
@@ -61,10 +64,11 @@
         [kpi("Capex 2027E (pool)", "US$ " + n0(tot[i27]) + " bi", [["a/a", EQ.fmt.pctHtml((tot[i27] / tot[i27 - 1] - 1) * 100)]]),
          kpi("Capex 2028E (pool)", "US$ " + n0(tot[i28]) + " bi", [["a/a", EQ.fmt.pctHtml((tot[i28] / tot[i27] - 1) * 100)], ["Big-4", "US$ " + n0(big4(i28)) + " bi"]]),
          kpi("GW do capex 2028E", n1(D.gw_total[i28]) + " GW", [["2027E", n1(D.gw_total[i27]) + " GW"]]),
+        ].concat(!F ? [] : [
          kpi("Adição factível 2028E", n1(g.add_global[gi28]) + " GW", [["Am. Norte", n1(g.add_na[gi28]) + " GW"], ["chips exigem", n1(g.need_chips[gi28]) + " GW"]]),
          kpi("CoWoS 4T28", F.cowos_q4_kwpm.cowos[5] + "k/mês", [["2028", n0(cw.capacity[5] / 1e3) + "k wafers"]]),
          kpi("Aceleradores 2028E", n1(pk.total[5]) + " mn", [["ASIC 2027E", Math.round(pk.asic[4] / (pk.asic[4] + pk.gpu[4]) * 100) + "%"]])
-        ].forEach(function (d) { var e = document.createElement("fx-kpi"); e.data = d; k.appendChild(e); });
+        ]).forEach(function (d) { var e = document.createElement("fx-kpi"); e.data = d; k.appendChild(e); });
 
         // onde estamos
         if (D.where) {
@@ -114,11 +118,13 @@
           return { type: "bar", name: p.name, x: gx, y: gy.map(function (y) { return p.gw[Y.indexOf(y)]; }), marker: { color: COL[p.t] },
             hovertemplate: p.name + ": %{y:.1f} GW<extra></extra>" };
         });
+        if (g) {
         var gl = g.years.map(yl);
         gwTr.push({ type: "scatter", mode: "lines+markers", name: "Chips produzidos exigem (Fubon)", x: gl, y: g.need_chips, line: { color: "#C0504D", width: 2.5 } });
         gwTr.push({ type: "scatter", mode: "lines+markers", name: "Adição factível global (Jefferies/Fubon)", x: gl, y: g.add_global, line: { color: NAVY, width: 2.5, dash: "dash" } });
         gwTr.push({ type: "scatter", mode: "lines+markers", name: "Adição factível Am. Norte", x: gl, y: g.add_na, line: { color: NAVY, width: 1.5, dash: "dot" } });
-        plot("cx-gw", gwTr, { height: 360, xaxis: { type: "category", categoryorder: "array", categoryarray: ["2025", "2026E", "2027E", "2028E"], fixedrange: true },
+        }
+        plot("cx-gw", gwTr, { height: 360, xaxis: { type: "category", categoryorder: "array", categoryarray: g ? ["2025", "2026E", "2027E", "2028E"] : ["2026E", "2027E", "2028E"], fixedrange: true },
           yaxis: { gridcolor: "#E6EBF1", title: "GW", fixedrange: true } });
         var ct = "<tr><th style='text-align:left'>Player</th><th>2026E</th><th>2027E</th><th>2028E</th><th style='text-align:left'>Racional</th></tr>" +
           P.map(function (p) {
@@ -126,9 +132,10 @@
               "<td style='text-align:left' class='muted'>" + esc(p.cost_src) + "</td></tr>";
           }).join("");
         document.getElementById("cx-cost").innerHTML = "<table class='fx-plain' style='width:100%;font-size:12.5px;text-align:right'>" + ct + "</table>" +
-          "<p class='muted' style='font-size:11.5px;margin:6px 0 0'>Leitura: a linha vermelha (Fubon) é a energia exigida pelos chips do ano, se ligados no mesmo ano; com ~1 ano entre o wafer e o rack, o gap de 2028 cai de " +
-          n1(g.gap_same[gi28]) + " GW para " + n1(g.gap_lag[gi28]) + " GW. As barras convertem o capex em GW pelo custo de cada player e podem divergir da conta por chip.</p>";
+          (!g ? "" : "<p class='muted' style='font-size:11.5px;margin:6px 0 0'>Leitura: a linha vermelha (Fubon) é a energia exigida pelos chips do ano, se ligados no mesmo ano; com ~1 ano entre o wafer e o rack, o gap de 2028 cai de " +
+          n1(g.gap_same[gi28]) + " GW para " + n1(g.gap_lag[gi28]) + " GW. As barras convertem o capex em GW pelo custo de cada player e podem divergir da conta por chip.</p>");
 
+        if (F) {
         // CoWoS por cliente
         var cy = cw.years.map(yl);
         var cTr = Object.keys(cw.by_customer).map(function (c) {
@@ -161,6 +168,7 @@
           { type: "scatter", mode: "lines+markers", name: "Capex de cloud acompanhado pela Fubon", x: fc.years.map(yl), y: fc.capex, line: { color: "#C0504D", dash: "dash" } },
           { type: "bar", name: "Vendas de aceleradores (Fubon)", x: fc.years.map(yl), y: fc.chip_sales, marker: { color: "#C9D3DF" } }
         ], { height: 300, barmode: "overlay", yaxis: { gridcolor: "#E6EBF1", title: "US$ bi", fixedrange: true } });
+        }
         document.title = "Capex — FOX Hub";
       }).catch(function (e) { document.getElementById("fx-capex").innerHTML = /capex_data/.test(e.message || "") ?
         EQ.ui.error("A aba Capex só abre no site local da FOX (usa sell-side licenciado e estimativas da casa).") : EQ.ui.error(e.message); });
