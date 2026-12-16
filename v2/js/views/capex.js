@@ -67,7 +67,7 @@
          kpi("Capex 2028E (pool)", "US$ " + n0(tot[i28]) + " bi", [["a/a", EQ.fmt.pctHtml((tot[i28] / tot[i27] - 1) * 100)], ["Big-4", "US$ " + n0(big4(i28)) + " bi"]]),
          kpi("GW do capex 2028E", n1(D.gw_total[i28]) + " GW", [["2027E", n1(D.gw_total[i27]) + " GW"]]),
         ].concat(!F ? [] : [
-         kpi("Gap de GW 2027E", "+" + n1(D.gw_total[i27] - g.add_global[g.years.indexOf(2027)]) + " GW", [["2028E", "+" + n1(D.gw_total[i28] - g.add_global[gi28]) + " GW"], ["oferta 2028E", n1(g.add_global[gi28]) + " GW"]]),
+         kpi("Gap de GW 2027E", "+" + n1(D.gw_total[i27] - g.add_global[g.years.indexOf(2027)]) + " GW", [["2028E", "+" + n1(D.gw_total[i28] - g.add_global[gi28]) + " GW"], ["defasado 12M 27/28", "+" + n1(D.gw_total[i27 - 1] - g.add_global[g.years.indexOf(2027)]) + " / +" + n1(D.gw_total[i27] - g.add_global[gi28])]]),
          kpi("CoWoS 4T28", F.cowos_q4_kwpm.cowos[5] + "k/mês", [["2028", n0(cw.capacity[5] / 1e3) + "k wafers"]]),
          kpi("Aceleradores 2028E", n1(pk.total[5]) + " mn", [["ASIC 2027E", Math.round(pk.asic[4] / (pk.asic[4] + pk.gpu[4]) * 100) + "%"]])
         ]).forEach(function (d) { var e = document.createElement("fx-kpi"); e.data = d; k.appendChild(e); });
@@ -127,34 +127,66 @@
           textposition: "top center", showlegend: false, hoverinfo: "skip", textfont: { color: NAVY, size: 13 } });
         plot("cx-gw", gwTr, { height: 400, xaxis: { type: "category", fixedrange: true }, yaxis: { gridcolor: "#E6EBF1", title: "GW", fixedrange: true, range: [0, Math.max.apply(null, gwt) * 1.3] } });
 
-        // GAP: demanda (capex) × oferta (EUA + internacional)
+        // GAP: demanda (capex) × oferta (EUA + internacional) — mesmo ano ou defasado 12M (método Fubon)
         if (g) {
-          var gs = gy.map(function (y) { var j = g.years.indexOf(y), dm = D.gw_total[Y.indexOf(y)], na = g.add_na[j], gl = g.add_global[j];
-            return { y: y, dem: dm, na: na, intl: gl - na, sup: gl, gap: dm - gl, chips: g.need_chips[j] }; });
-          var gtr = [
-            { type: "bar", name: "Demanda: GW que o capex compra", x: gx, y: gs.map(function (r) { return r.dem; }), offsetgroup: "d", marker: { color: NAVY },
-              text: gs.map(function (r) { return n1(r.dem); }), textposition: "inside", textfont: { color: "#fff" }, hovertemplate: "Demanda: %{y:.1f} GW<extra></extra>" },
-            { type: "bar", name: "Oferta Am. Norte (≈ EUA)", x: gx, y: gs.map(function (r) { return r.na; }), offsetgroup: "s", marker: { color: "#7FA7D9" },
-              text: gs.map(function (r) { return n1(r.na); }), textposition: "inside", hovertemplate: "Am. Norte: %{y:.1f} GW<extra></extra>" },
-            { type: "bar", name: "Oferta internacional", x: gx, y: gs.map(function (r) { return r.intl; }), base: gs.map(function (r) { return r.na; }), offsetgroup: "s", marker: { color: "#C9D8EC" },
-              text: gs.map(function (r) { return n1(r.intl); }), textposition: "inside", hovertemplate: "Internacional: %{y:.1f} GW<extra></extra>" }
-          ];
-          var ann = gs.map(function (r, i) { return { x: gx[i], y: Math.max(r.dem, r.sup) + 5, text: "<b>GAP " + (r.gap >= 0 ? "+" : "") + n1(r.gap) + " GW</b><br>" + Math.round(r.gap / r.dem * 100) + "% da demanda",
-            showarrow: false, font: { color: r.gap > 0 ? "#B42318" : "#1E7B45", size: 12 }, bgcolor: "rgba(255,255,255,.85)", bordercolor: r.gap > 0 ? "#B42318" : "#1E7B45", borderwidth: 1, borderpad: 3 }; });
-          plot("cx-gap", gtr, { height: 380, barmode: "group", bargap: 0.3, annotations: ann,
-            yaxis: { gridcolor: "#E6EBF1", title: "GW adicionados", fixedrange: true, range: [0, Math.max.apply(null, gs.map(function (r) { return Math.max(r.dem, r.sup); })) * 1.4] } });
-          var trow = function (lab, f, b) { return "<tr" + (b ? " style='font-weight:700'" : "") + "><td style='text-align:left'>" + lab + "</td>" + gs.map(function (r) { return "<td>" + f(r) + "</td>"; }).join("") + "</tr>"; };
-          var gp = function (v) { return "<span style='color:" + (v > 0 ? "#B42318" : "#1E7B45") + "'>" + (v > 0 ? "+" : "") + n1(v) + "</span>"; };
-          document.getElementById("cx-gaptbl").innerHTML = "<table class='fx-plain' style='width:100%;font-size:12.5px;text-align:right'><tr><th style='text-align:left'>GW</th>" + gx.map(function (x) { return "<th>" + x + "</th>"; }).join("") + "</tr>" +
-            trow("Demanda: GW que o capex compra (pool)", function (r) { return n1(r.dem); }, true) +
-            trow("Oferta Am. Norte (≈ EUA) — Jefferies", function (r) { return n1(r.na); }) +
-            trow("Oferta internacional (global − Am. Norte)", function (r) { return n1(r.intl); }) +
-            trow("Oferta global factível", function (r) { return n1(r.sup); }, true) +
-            trow("GAP (demanda − oferta)", function (r) { return gp(r.gap); }, true) +
-            trow("GAP / demanda", function (r) { return Math.round(r.gap / r.dem * 100) + "%"; }) +
-            trow("GAP acumulado desde 2026", function (r) { var c = 0; gs.forEach(function (q) { if (q.y <= r.y) c += q.gap; }); return gp(c); }) +
-            trow("Ref.: GW que os chips do ano exigem (Fubon)", function (r) { return n1(r.chips); }) + "</table>" +
-            "<p class='muted' style='font-size:11.5px;margin:6px 0 0'>Leitura: o capex do ano compra mais GW do que a cadeia (energia, mão de obra, equipamento elétrico, licença) consegue ligar. O excedente vira fila — obra parada, chip estocado ou capacidade que só liga no ano seguinte. A Jefferies cortou o modelo de EUA em 5-nov-26 (122,4 → 112,8 GW em 4 anos), mas só a partir de 2029: 2027-28 ficaram intactos. Ressalva: a demanda aqui é o capex do ano convertido em GW; como parte do gasto é de prédio/energia de capacidade que liga 12-18 meses depois, o gap do mesmo ano exagera o descasamento. Na conta por chip da Fubon, o gap de 2028 cai de " + n1(g.gap_same[gi28]) + " GW (mesmo ano) para " + n1(g.gap_lag[gi28]) + " GW com ~1 ano entre o wafer e o rack.</p>";
+          var mk = function (y, lag) { var j = g.years.indexOf(y), dy = lag ? y - 1 : y, dm = D.gw_total[Y.indexOf(dy)], na = g.add_na[j], gl = g.add_global[j];
+            return { y: y, dy: dy, dem: dm, na: na, intl: gl - na, sup: gl, gap: dm == null ? null : dm - gl, chips: g.need_chips[j], fgap: lag ? g.gap_lag[j] : g.gap_same[j] }; };
+          var GS = { same: gy.map(function (y) { return mk(y, false); }), lag: [2027, 2028].map(function (y) { return mk(y, true); }) };
+          var drawGap = function (mode) {
+            var gs = GS[mode], gxx = gs.map(function (r) { return yl(r.y); }), lag = mode === "lag";
+            var dn = lag ? "Demanda (capex de t−1)" : "Demanda (capex do ano)";
+            var gtr = [
+              { type: "bar", name: dn, x: gxx, y: gs.map(function (r) { return r.dem; }), offsetgroup: "d", marker: { color: NAVY },
+                text: gs.map(function (r) { return n1(r.dem) + (lag ? "<br><span style='font-size:10px'>capex " + r.dy + "</span>" : ""); }), textposition: "inside", textfont: { color: "#fff" }, hovertemplate: "Demanda: %{y:.1f} GW<extra></extra>" },
+              { type: "bar", name: "Oferta Am. Norte (≈ EUA)", x: gxx, y: gs.map(function (r) { return r.na; }), offsetgroup: "s", marker: { color: "#7FA7D9" },
+                text: gs.map(function (r) { return n1(r.na); }), textposition: "inside", hovertemplate: "Am. Norte: %{y:.1f} GW<extra></extra>" },
+              { type: "bar", name: "Oferta internacional", x: gxx, y: gs.map(function (r) { return r.intl; }), base: gs.map(function (r) { return r.na; }), offsetgroup: "s", marker: { color: "#C9D8EC" },
+                text: gs.map(function (r) { return n1(r.intl); }), textposition: "inside", hovertemplate: "Internacional: %{y:.1f} GW<extra></extra>" }
+            ];
+            var ann = gs.map(function (r, i) { return { x: gxx[i], y: Math.max(r.dem, r.sup) + 5, text: "<b>GAP " + (r.gap >= 0 ? "+" : "") + n1(r.gap) + " GW</b><br>" + Math.round(r.gap / r.dem * 100) + "% da demanda",
+              showarrow: false, font: { color: r.gap > 0 ? "#B42318" : "#1E7B45", size: 12 }, bgcolor: "rgba(255,255,255,.85)", bordercolor: r.gap > 0 ? "#B42318" : "#1E7B45", borderwidth: 1, borderpad: 3 }; });
+            plot("cx-gap", gtr, { height: 380, barmode: "group", bargap: 0.3, annotations: ann,
+              yaxis: { gridcolor: "#E6EBF1", title: lag ? "GW (ano em que liga)" : "GW adicionados", fixedrange: true, range: [0, 60 * 1.0] } });
+            [].forEach.call(document.querySelectorAll("#cx-gapbtn button"), function (bt) { var on = bt.getAttribute("data-m") === mode;
+              bt.style.background = on ? NAVY : "#fff"; bt.style.color = on ? "#fff" : NAVY; });
+          };
+          var gapEl = document.getElementById("cx-gap"), bw = document.createElement("div");
+          bw.id = "cx-gapbtn"; bw.style.cssText = "display:flex;gap:6px;margin:0 0 6px";
+          bw.innerHTML = [["same", "Mesmo ano"], ["lag", "Defasado 12M (método Fubon)"]].map(function (m) {
+            return "<button data-m='" + m[0] + "' style='border:1px solid " + NAVY + ";border-radius:4px;padding:3px 10px;font-size:12px;cursor:pointer'>" + m[1] + "</button>"; }).join("");
+          gapEl.parentNode.insertBefore(bw, gapEl);
+          bw.addEventListener("click", function (e) { var m = e.target.getAttribute("data-m"); if (m) drawGap(m); });
+          drawGap("lag");
+
+          var gp = function (v) { return v == null ? "—" : "<span style='color:" + (v > 0 ? "#B42318" : "#1E7B45") + "'>" + (v > 0 ? "+" : "") + n1(v) + "</span>"; };
+          var cols = gy;
+          var cell = function (mode, f) { return cols.map(function (y) { var r = GS[mode].filter(function (q) { return q.y === y; })[0]; return "<td>" + (r ? f(r) : "<span class='muted'>n.d.</span>") + "</td>"; }).join(""); };
+          var tr2 = function (mode, lab, f, bold) { return "<tr" + (bold ? " style='font-weight:700'" : "") + "><td style='text-align:left'>" + lab + "</td>" + cell(mode, f) + "</tr>"; };
+          var hd = function (t) { return "<tr><td colspan='" + (cols.length + 1) + "' style='text-align:left;padding-top:8px;color:" + NAVY + ";font-weight:700;border-bottom:1px solid #C9D8EC'>" + t + "</td></tr>"; };
+          var cum = function (mode) { return function (r) { var c = 0; GS[mode].forEach(function (q) { if (q.y <= r.y && q.gap != null) c += q.gap; }); return gp(c); }; };
+          document.getElementById("cx-gaptbl").innerHTML = "<table class='fx-plain' style='width:100%;font-size:12.5px;text-align:right'><tr><th style='text-align:left'>GW (coluna = ano em que a oferta liga)</th>" + cols.map(function (y) { return "<th>" + yl(y) + "</th>"; }).join("") + "</tr>" +
+            tr2("same", "Oferta Am. Norte (≈ EUA) — Jefferies", function (r) { return n1(r.na); }) +
+            tr2("same", "Oferta internacional (global − Am. Norte)", function (r) { return n1(r.intl); }) +
+            tr2("same", "Oferta global factível", function (r) { return n1(r.sup); }, true) +
+            hd("Mesmo ano: capex do ano × oferta do ano") +
+            tr2("same", "Demanda: GW que o capex do ano compra", function (r) { return n1(r.dem); }) +
+            tr2("same", "GAP", function (r) { return gp(r.gap); }, true) +
+            tr2("same", "GAP / demanda", function (r) { return Math.round(r.gap / r.dem * 100) + "%"; }) +
+            tr2("same", "GAP acumulado desde 2026", cum("same")) +
+            hd("Defasado 12M (método Fubon): capex de t−1 liga em t") +
+            tr2("lag", "Demanda: GW comprados no ano anterior", function (r) { return n1(r.dem) + " <span class='muted' style='font-size:10px'>(" + r.dy + ")</span>"; }) +
+            tr2("lag", "GAP", function (r) { return gp(r.gap); }, true) +
+            tr2("lag", "GAP / demanda", function (r) { return Math.round(r.gap / r.dem * 100) + "%"; }) +
+            tr2("lag", "GAP acumulado desde 2027", cum("lag")) +
+            hd("Referência Fubon: conta por chip (GW que os chips produzidos exigem)") +
+            tr2("same", "Chips do ano exigem", function (r) { return n1(r.chips); }) +
+            tr2("same", "GAP mesmo ano (Fubon)", function (r) { return gp(r.fgap); }) +
+            tr2("lag", "GAP defasado 12M (Fubon)", function (r) { return gp(r.fgap); }) +
+            "</table>" + (F.gap_text ? "<p class='muted' style='font-size:11.5px;margin:6px 0 0'>" + F.gap_text.lag_note + "</p>" : "") +
+            (!(F.gap_text && F.gap_text.brokers) ? "" : "<h4 style='margin:14px 0 4px;color:" + NAVY + ";font-size:13px'>Outras estimativas de GW nos brokers (Gmail) " + EQ.ui.est() + "</h4>" +
+            "<table class='fx-plain' style='width:100%;font-size:12px'><tr><th style='text-align:left'>Fonte (data)</th><th style='text-align:left'>O que mede</th><th style='text-align:left'>Número</th><th style='text-align:left'>Efeito no gap</th></tr>" +
+            F.gap_text.brokers.map(function (r) { return "<tr><td style='text-align:left'><b>" + esc(r[0]) + "</b></td><td style='text-align:left' class='muted'>" + esc(r[1]) + "</td><td style='text-align:left'>" + esc(r[2]) + "</td><td style='text-align:left'>" + esc(r[3]) + "</td></tr>"; }).join("") + "</table>" +
+            "<p class='muted' style='font-size:11.5px;margin:6px 0 0'>" + F.gap_text.brokers_note + "</p>");
         }
         var ct = "<tr><th style='text-align:left'>Player</th><th>2026E</th><th>2027E</th><th>2028E</th><th style='text-align:left'>Racional</th></tr>" +
           P.map(function (p) {
