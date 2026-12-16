@@ -19,7 +19,7 @@
     var t0 = performance.now();
     cache[path] = new Promise(function (resolve, reject) {
       var s = document.createElement("script");
-      s.src = BASE + path;
+      s.src = BASE + path + (window.EQ_VER ? (path.indexOf("?") < 0 ? "?" : "&") + "v=" + window.EQ_VER : "");   // EQ_VER: carimbo do publish (fura cache do Pages)
       s.charset = "utf-8";
       s.async = false;                    // preserva a ordem quando vários são pedidos juntos
       var timer = setTimeout(function () { fail(new Error("timeout: " + path)); }, TIMEOUT);
